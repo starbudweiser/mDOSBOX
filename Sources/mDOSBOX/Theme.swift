@@ -136,27 +136,30 @@ struct FlatButtonStyle: ButtonStyle {
     let height: CGFloat
     let radius: CGFloat
     let horizontalPadding: CGFloat
+    let fixedWidth: CGFloat?
 
     init(
         _ variant: Variant = .secondary,
         height: CGFloat = 26,
         radius: CGFloat = 9,
-        horizontalPadding: CGFloat = 11
+        horizontalPadding: CGFloat = 11,
+        fixedWidth: CGFloat? = nil
     ) {
         self.variant = variant
         self.height = height
         self.radius = radius
         self.horizontalPadding = horizontalPadding
+        self.fixedWidth = fixedWidth
     }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: fixedWidth == nil, vertical: false)
             .font(.system(size: height >= 32 ? 13 : 12, weight: variant == .primary ? .semibold : .medium))
             .foregroundStyle(foreground)
-            .padding(.horizontal, horizontalPadding)
-            .frame(height: height)
+            .padding(.horizontal, fixedWidth == nil ? horizontalPadding : 0)
+            .frame(width: fixedWidth, height: height)
             .background(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(background(pressed: configuration.isPressed))

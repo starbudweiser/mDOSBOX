@@ -113,16 +113,15 @@ struct MainView: View {
                         onOpenSettings(.general)
                     } label: {
                         Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.system(size: 12.5, weight: .medium))
                     }
-                    .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius, horizontalPadding: 0))
-                    .frame(width: 26)
+                    .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius, fixedWidth: 28))
                     .help(L("titlebar.settings"))
                 }
             }
         }
-        .padding(.trailing, 14)
-        .frame(height: 36)
+        .padding(.trailing, 16)
+        .frame(height: 38)
         .background(Theme.bg)
     }
 
