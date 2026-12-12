@@ -267,5 +267,8 @@
   "err.launchFailed": "Impossibile avviare DOSBox Staging: %@",
   "err.engineMissing": "Binario DOSBox Staging non trovato. Controlla Impostazioni > Motore.",
   "err.folderMissing": "Cartella del gioco non trovata: %@",
-  "err.zipExtract": "Impossibile estrarre l'archivio .ZIP: %@"
+  "err.zipExtract": "Impossibile estrarre l'archivio .ZIP: %@",
+  "err.windowsPE": "%@ è un programma Windows (PE), non MS-DOS. DOSBox Staging esegue solo giochi MS-DOS.",
+  "err.windowsNE": "%@ è un programma Windows a 16 bit (NE). Richiede Windows 3.1 installato in DOSBox.",
+  "err.dosboxExit": "DOSBox Staging si è chiuso con codice %d. Controlla il Registro per i dettagli."
 }

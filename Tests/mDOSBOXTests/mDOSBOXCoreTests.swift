@@ -133,17 +133,189 @@ final class mDOSBOXCoreTests: XCTestCase {
             soundfontURL: URL(fileURLWithPath: "/tmp/SC-55.sf2")
         )
 
-        XCTAssertTrue(text.contains("glshader          = crt-auto"))
+        XCTAssertTrue(text.contains("shader            = crt-auto"))
+        XCTAssertTrue(text.contains("window_size       = 1280x960"))
+        XCTAssertTrue(text.contains("[capture]"))
         XCTAssertTrue(text.contains("ems               = false"))
         XCTAssertTrue(text.contains("mididevice        = mt32"))
         XCTAssertTrue(text.contains("cpu_cycles        = 18000"))
         XCTAssertTrue(text.contains("mount c \"/tmp/ULTIMA7\""))
         XCTAssertTrue(text.contains("imgmount d \"/tmp/ULTIMA7.CUE\" -t iso"))
         XCTAssertTrue(text.contains("ULTIMA7.COM"))
+        XCTAssertTrue(text.contains("if errorlevel 1 pause"))
 
         let sections = ConfGenerator.parseSections(from: text)
         XCTAssertTrue(sections.contains(where: { $0.name == "[render]" }))
+        XCTAssertTrue(sections.contains(where: { $0.name == "[capture]" }))
         XCTAssertTrue(sections.contains(where: { $0.name == "[autoexec]" }))
+    }
+
+    @MainActor
+    func testDOSExecutableInspectorDistinguishesDOSvsWindowsPE() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mdosbox-inspect-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        // 1. Vrai .EXE MS-DOS (en-tête MZ minimal)
+        var mz = Data(repeating: 0, count: 64)
+        mz[0] = 0x4D; mz[1] = 0x5A // "MZ"
+        let dosExe = tmp.appendingPathComponent("GAME.EXE")
+        try mz.write(to: dosExe)
+        XCTAssertEqual(DOSExecutableInspector.inspect(fileURL: dosExe), .dosExe)
+
+        // 2. Exécutable Windows PE32/PE64 ("MZ" + relocOffset 0x40 + e_lfanew 0x80 + "PE\0\0")
+        var pe = Data(repeating: 0, count: 160)
+        pe[0] = 0x4D; pe[1] = 0x5A
+        pe[0x18] = 0x40
+        pe[0x3C] = 0x80
+        pe[0x80] = 0x50; pe[0x81] = 0x45; pe[0x82] = 0x00; pe[0x83] = 0x00 // "PE\0\0"
+        let winExe = tmp.appendingPathComponent("Monkey2SE.exe")
+        try pe.write(to: winExe)
+        XCTAssertEqual(DOSExecutableInspector.inspect(fileURL: winExe), .windowsPE)
+        XCTAssertFalse(DOSExecutableInspector.inspect(fileURL: winExe).isDOSCompatible)
+
+        // 3. Exécutable Windows 16-bit NE
+        var ne = Data(repeating: 0, count: 160)
+        ne[0] = 0x4D; ne[1] = 0x5A
+        ne[0x18] = 0x40
+        ne[0x3C] = 0x80
+        ne[0x80] = 0x4E; ne[0x81] = 0x45 // "NE"
+        let win16 = tmp.appendingPathComponent("WIN31.EXE")
+        try ne.write(to: win16)
+        XCTAssertEqual(DOSExecutableInspector.inspect(fileURL: win16), .windowsNE)
+
+        // 4. .COM et .BAT
+        let com = tmp.appendingPathComponent("RUN.COM")
+        let bat = tmp.appendingPathComponent("START.BAT")
+        try Data([0xC3]).write(to: com)
+        try Data("echo ok".utf8).write(to: bat)
+        XCTAssertEqual(DOSExecutableInspector.inspect(fileURL: com), .dosCom)
+        XCTAssertEqual(DOSExecutableInspector.inspect(fileURL: bat), .dosBat)
+
+        // 5. Le scan classe les exécutables MS-DOS avant Windows PE
+        let scanned = LibraryStore.scanExecutables(in: tmp.path)
+        XCTAssertFalse(scanned.contains("Monkey2SE.exe"))
+        XCTAssertEqual(scanned.first, "GAME.EXE")
+    }
+
+    func testConfGeneratorSubdirectoryAndBatchCallAndCoreAudioFallback() {
+        let game = GameProfile(
+            title: "Subdir Game",
+            folderPath: "/tmp/MY GAME (1994)",
+            executable: "GAME/START.BAT",
+            arguments: "vga",
+            midiSynth: .fluidsynth
+        )
+        // Aucun SoundFont -> repli automatique sur coreaudio (évite l'erreur default.sf2)
+        let text = ConfGenerator.generate(
+            for: game,
+            capturesDir: URL(fileURLWithPath: "/tmp/caps"),
+            mt32RomsDir: URL(fileURLWithPath: "/tmp/roms"),
+            soundfontURL: nil
+        )
+        XCTAssertTrue(text.contains("mididevice        = coreaudio"))
+        XCTAssertTrue(text.contains("cd GAME"))
+        XCTAssertTrue(text.contains("call START.BAT vga"))
+    }
+
+    @MainActor
+    func testRealDOSBoxStagingExecutionBattery() throws {
+        guard let binaryURL = EngineManager.findBundledBinary() else {
+            throw XCTSkip("Binaire DOSBox Staging embarqué absent pour le test d'intégration")
+        }
+
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mdosbox-integ-\(UUID().uuidString)")
+        let fakeHome = tmp.appendingPathComponent("home")
+        try FileManager.default.createDirectory(
+            at: fakeHome.appendingPathComponent("Library/Preferences"),
+            withIntermediateDirectories: true
+        )
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        // Programme MS-DOS 16 bits .COM réel : écrit "DOS_COM_OK" via INT 21h AH=09h puis exit 0
+        let comBytes = Data([0xB4, 0x09, 0xBA, 0x0C, 0x01, 0xCD, 0x21, 0xB8, 0x00, 0x4C, 0xCD, 0x21]) + Data("DOS_COM_OK$".utf8)
+
+        let scenarios: [(name: String, preset: HardwarePreset, subdir: String?, useBat: Bool)] = [
+            ("auto_root_com", .auto, nil, false),
+            ("vga_sb16_bat", .vgaSb16, nil, true),
+            ("vga_mt32_subdir", .vgaMt32, "GAME", true),
+            ("adlib_286_spaces", .adlib286, nil, true),
+            ("pentium_sc55", .pentiumSc55, "BIN", false)
+        ]
+
+        for sc in scenarios {
+            let gameDir = tmp.appendingPathComponent("JEU \(sc.name) (1994)")
+            let exeDir = sc.subdir.map { gameDir.appendingPathComponent($0) } ?? gameDir
+            try FileManager.default.createDirectory(at: exeDir, withIntermediateDirectories: true)
+
+            try comBytes.write(to: exeDir.appendingPathComponent("HELLO.COM"))
+            let batContent = "@echo off\r\nHELLO.COM > RESULT.TXT\r\n"
+            try Data(batContent.utf8).write(to: exeDir.appendingPathComponent("RUN.BAT"))
+
+            let relExe: String
+            if sc.useBat {
+                relExe = sc.subdir.map { "\($0)/RUN.BAT" } ?? "RUN.BAT"
+            } else {
+                relExe = sc.subdir.map { "\($0)/HELLO.COM" } ?? "HELLO.COM"
+            }
+
+            var profile = GameProfile(title: sc.name, folderPath: gameDir.path, executable: relExe)
+            sc.preset.apply(to: &profile)
+            // En test headless sans audio/vidéo matériel : pas de ROM MT-32, on vérifie le conf généré
+            if profile.midiSynth == .mt32 { profile.midiSynth = .none }
+            if profile.midiSynth == .fluidsynth { profile.midiSynth = .none }
+
+            var confText = ConfGenerator.generate(
+                for: profile,
+                capturesDir: tmp.appendingPathComponent("caps_\(sc.name)"),
+                mt32RomsDir: tmp.appendingPathComponent("roms"),
+                soundfontURL: nil
+            )
+            // En headless dummy video, on utilise output = texture (le test valide tout le reste du .conf)
+            confText = confText.replacingOccurrences(of: "output            = opengl", with: "output            = texture")
+
+            let confURL = tmp.appendingPathComponent("\(sc.name).conf")
+            try confText.write(to: confURL, atomically: true, encoding: .utf8)
+
+            let p = Process()
+            let pipe = Pipe()
+            p.executableURL = binaryURL
+            p.arguments = ["--noprimaryconf", "--nolocalconf", "--conf", confURL.path]
+            p.currentDirectoryURL = gameDir
+            var env = ProcessInfo.processInfo.environment
+            env["HOME"] = fakeHome.path
+            env["SDL_VIDEODRIVER"] = "dummy"
+            env["SDL_AUDIODRIVER"] = "dummy"
+            p.environment = env
+            p.standardInput = FileHandle.nullDevice
+            p.standardOutput = pipe
+            p.standardError = pipe
+
+            try p.run()
+            let deadline = Date().addingTimeInterval(10.0)
+            while p.isRunning && Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            if p.isRunning {
+                p.terminate()
+                XCTFail("Timeout DOSBox Staging sur le scénario \(sc.name)")
+                continue
+            }
+
+            let log = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            XCTAssertEqual(p.terminationStatus, 0, "Code sortie non nul sur \(sc.name):\n\(log)")
+            XCTAssertFalse(log.contains("CONFIG: Deprecated"), "Clé dépréciée dans \(sc.name):\n\(log)")
+            XCTAssertFalse(log.contains("CONFIG: No config section"), "Clé inconnue dans \(sc.name):\n\(log)")
+            XCTAssertFalse(log.contains("Invalid 'cpu_cycles_protected'"), "Erreur cpu_cycles_protected dans \(sc.name):\n\(log)")
+            XCTAssertFalse(log.contains("Could not open mapping file"), "Ressources ../Resources introuvables dans \(sc.name):\n\(log)")
+
+            if sc.useBat {
+                let resURL = exeDir.appendingPathComponent("RESULT.TXT")
+                XCTAssertTrue(FileManager.default.fileExists(atPath: resURL.path), "RESULT.TXT absent pour \(sc.name)")
+                let out = (try? String(contentsOf: resURL, encoding: .utf8)) ?? ""
+                XCTAssertEqual(out, "DOS_COM_OK", "Sortie DOS inattendue pour \(sc.name)")
+            }
+        }
     }
 
     @MainActor
@@ -154,9 +326,11 @@ final class mDOSBOXCoreTests: XCTestCase {
 
         let gameDir = tmp.appendingPathComponent("MYGAME")
         try FileManager.default.createDirectory(at: gameDir, withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: gameDir.appendingPathComponent("SETUP.EXE").path, contents: Data())
-        FileManager.default.createFile(atPath: gameDir.appendingPathComponent("DOS4GW.EXE").path, contents: Data())
-        FileManager.default.createFile(atPath: gameDir.appendingPathComponent("PLAY.EXE").path, contents: Data())
+        var mz = Data(repeating: 0, count: 64)
+        mz[0] = 0x4D; mz[1] = 0x5A
+        try mz.write(to: gameDir.appendingPathComponent("SETUP.EXE"))
+        try mz.write(to: gameDir.appendingPathComponent("DOS4GW.EXE"))
+        try mz.write(to: gameDir.appendingPathComponent("PLAY.EXE"))
 
         let scanned = LibraryStore.scanExecutables(in: gameDir.path)
         XCTAssertEqual(scanned.first, "PLAY.EXE", "L'exécutable principal doit être trié avant SETUP.EXE et DOS4GW.EXE")

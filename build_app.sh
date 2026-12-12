@@ -56,9 +56,19 @@ if [ -n "${DEV:-}" ]; then
   defaults delete fr.stephan.mdosbox.dev 2>/dev/null || true
 fi
 
-# Moteur DOSBox Staging embarqué
+# Moteur DOSBox Staging embarqué (MacOS/ + Resources/, sans .app imbriqué, signé Developer ID)
+SIGN_BIN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_binary.sh"
 if [ -d Resources/dosbox-staging ]; then
   cp -R Resources/dosbox-staging "$APP/Contents/Resources/dosbox-staging"
+  xattr -cr "$APP/Contents/Resources/dosbox-staging"
+  if [ -x "$SIGN_BIN" ]; then
+    for dylib in "$APP/Contents/Resources/dosbox-staging/MacOS/lib"/*.dylib(N); do
+      "$SIGN_BIN" "$dylib" "fr.stephan.mdosbox.lib.$(basename "$dylib")"
+    done
+    if [ -f "$APP/Contents/Resources/dosbox-staging/MacOS/dosbox" ]; then
+      "$SIGN_BIN" "$APP/Contents/Resources/dosbox-staging/MacOS/dosbox" "fr.stephan.mdosbox.dosbox"
+    fi
+  fi
 else
   echo "Attention : Resources/dosbox-staging absent. Lancez scripts/fetch_dosbox_staging.sh pour l'embarquer."
 fi
@@ -66,7 +76,7 @@ fi
 # Signature Developer ID (règle DESKTOP MAC TOOLKIT)
 SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
 if [ -x "$SIGN" ]; then
-  "$SIGN" "$APP"
+  SIGN_NO_DEEP=1 "$SIGN" "$APP"
 else
   echo "Erreur : $SIGN introuvable." >&2
   exit 1

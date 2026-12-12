@@ -946,7 +946,6 @@ struct MainView: View {
 
     private func launchGame(_ game: GameProfile) {
         let shouldHide = store.settings.hideOnLaunch
-        if shouldHide { NSApp.hide(nil) }
         engine.launch(game: game, settings: store.settings) { seconds in
             store.recordSession(gameID: game.id, durationSeconds: seconds)
             refreshMediaCounts()
@@ -954,6 +953,9 @@ struct MainView: View {
                 NSApp.unhide(nil)
                 NSApp.activate(ignoringOtherApps: true)
             }
+        }
+        if shouldHide && engine.isBusy {
+            NSApp.hide(nil)
         }
     }
 

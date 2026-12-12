@@ -158,35 +158,77 @@ public final class LibraryStore: ObservableObject {
         return match
     }
 
-    /// Scanne un dossier DOS et retourne les exécutables (.EXE, .COM, .BAT), les principaux en tête.
-    public static func scanExecutables(in folderPath: String) -> [String] {
+    /// Scanne un dossier DOS (jusqu'à profondeur 2) en identifiant le format binaire de chaque exécutable.
+    public static func scanExecutablesDetailed(in folderPath: String) -> [ScannedExecutable] {
         let expanded = AppPaths.expandTilde(folderPath)
-        let url = URL(fileURLWithPath: expanded, isDirectory: true)
-        guard let items = try? FileManager.default.contentsOfDirectory(atPath: url.path) else { return [] }
+        let root = URL(fileURLWithPath: expanded, isDirectory: true)
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: root.path) else { return [] }
 
         let validExts: Set<String> = ["exe", "com", "bat"]
+        let ignoredDirs: Set<String> = ["dosbox", "dosbox-0.74", "dosbox-staging", "__macosx", "_commonredist", "redist", "directx"]
         let secondaryNames: Set<String> = [
             "setup.exe", "install.exe", "setsound.exe", "sound.exe", "config.exe",
             "dos4gw.exe", "dos32a.exe", "uninst.exe", "uninstall.exe", "readme.bat",
-            "dm.exe", "sersetup.exe", "ipxsetup.exe", "dwango.exe"
+            "dm.exe", "sersetup.exe", "ipxsetup.exe", "dwango.exe", "unins000.exe"
         ]
 
-        let candidates = items.filter { name in
-            let ext = URL(fileURLWithPath: name).pathExtension.lowercased()
-            return validExts.contains(ext)
+        var found: [ScannedExecutable] = []
+        func walk(_ dir: URL, prefix: String, depth: Int) {
+            guard depth <= 2,
+                  let entries = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return }
+            for item in entries {
+                let name = item.lastPathComponent
+                let rel = prefix.isEmpty ? name : "\(prefix)/\(name)"
+                let isDir = (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                if isDir {
+                    let low = name.lowercased()
+                    if depth < 2 && !ignoredDirs.contains(low) && !low.hasPrefix("dosbox") {
+                        walk(item, prefix: rel, depth: depth + 1)
+                    }
+                } else {
+                    let ext = item.pathExtension.lowercased()
+                    if validExts.contains(ext) {
+                        let format = DOSExecutableInspector.inspect(fileURL: item)
+                        found.append(ScannedExecutable(relativePath: rel, format: format))
+                    }
+                }
+            }
         }
+        walk(root, prefix: "", depth: 0)
 
-        return candidates.sorted { a, b in
-            let aLow = a.lowercased()
-            let bLow = b.lowercased()
-            let aSec = secondaryNames.contains(aLow)
-            let bSec = secondaryNames.contains(bLow)
+        return found.sorted { a, b in
+            // 1. Les exécutables MS-DOS compatibles passent TOUJOURS avant Windows PE/NE
+            if a.format.isDOSCompatible != b.format.isDOSCompatible {
+                return a.format.isDOSCompatible
+            }
+            // 2. Racine avant sous-dossiers
+            let aDepth = a.relativePath.filter { $0 == "/" }.count
+            let bDepth = b.relativePath.filter { $0 == "/" }.count
+            if aDepth != bDepth { return aDepth < bDepth }
+
+            // 3. Exécutables principaux avant SETUP / DOS4GW / INSTALL
+            let aBase = URL(fileURLWithPath: a.relativePath).lastPathComponent.lowercased()
+            let bBase = URL(fileURLWithPath: b.relativePath).lastPathComponent.lowercased()
+            let aSec = secondaryNames.contains(aBase)
+            let bSec = secondaryNames.contains(bBase)
             if aSec != bSec { return !aSec }
-            let aIsExe = aLow.hasSuffix(".exe")
-            let bIsExe = bLow.hasSuffix(".exe")
+
+            let aIsExe = aBase.hasSuffix(".exe")
+            let bIsExe = bBase.hasSuffix(".exe")
             if aIsExe != bIsExe { return aIsExe }
-            return aLow < bLow
+            return a.relativePath.lowercased() < b.relativePath.lowercased()
         }
+    }
+
+    /// Retourne les chemins relatifs des exécutables MS-DOS compatibles (ou tous en dernier recours).
+    public static func scanExecutables(in folderPath: String) -> [String] {
+        let detailed = scanExecutablesDetailed(in: folderPath)
+        let dosOnly = detailed.filter { $0.format.isDOSCompatible }
+        if !dosOnly.isEmpty {
+            return dosOnly.map(\.relativePath)
+        }
+        return detailed.map(\.relativePath)
     }
 
     /// Extrait une archive .ZIP dans `<defaultDOSFolder>/<nomArchive>/` sans modifier l'archive d'origine.
@@ -216,7 +258,6 @@ public final class LibraryStore: ObservableObject {
             throw LibraryError.zipExtractionFailed(out.trimmingCharacters(in: .whitespacesAndNewlines))
         }
 
-        // Si le ZIP contenait un unique sous-dossier racine, on descend dedans automatiquement.
         if let contents = try? fm.contentsOfDirectory(at: target, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]),
            contents.count == 1,
            (try? contents[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {

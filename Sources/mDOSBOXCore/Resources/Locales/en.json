@@ -267,5 +267,8 @@
   "err.launchFailed": "Unable to launch DOSBox Staging: %@",
   "err.engineMissing": "DOSBox Staging binary not found. Check Settings > Engine.",
   "err.folderMissing": "Game folder not found: %@",
-  "err.zipExtract": "Unable to extract .ZIP archive: %@"
+  "err.zipExtract": "Unable to extract .ZIP archive: %@",
+  "err.windowsPE": "%@ is a Windows (PE) program, not MS-DOS. DOSBox Staging can only run MS-DOS games.",
+  "err.windowsNE": "%@ is a 16-bit Windows (NE) program. It requires Windows 3.1 installed inside DOSBox.",
+  "err.dosboxExit": "DOSBox Staging exited with code %d. Check the Log for details."
 }

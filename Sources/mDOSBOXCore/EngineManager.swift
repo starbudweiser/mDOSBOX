@@ -195,6 +195,24 @@ public final class EngineManager: ObservableObject {
             return
         }
 
+        // Vérification binaire pré-lancement (évite de lancer un .EXE Windows PE dans DOSBox)
+        let trimmedExe = game.executable.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedExe.isEmpty && !extraArgs.contains("-startmapper") {
+            let exeURL = URL(fileURLWithPath: expandedFolder, isDirectory: true)
+                .appendingPathComponent(trimmedExe.replacingOccurrences(of: "\\", with: "/"))
+            if FileManager.default.fileExists(atPath: exeURL.path) {
+                let fmt = DOSExecutableInspector.inspect(fileURL: exeURL)
+                if fmt == .windowsPE {
+                    lastError = L("err.windowsPE", trimmedExe)
+                    return
+                }
+                if fmt == .windowsNE {
+                    lastError = L("err.windowsNE", trimmedExe)
+                    return
+                }
+            }
+        }
+
         if isBusy { stopActiveProcess() }
 
         let confURL = syncConfFile(for: game, settings: settings)
@@ -273,11 +291,12 @@ public final class EngineManager: ObservableObject {
         p.arguments = arguments
         p.currentDirectoryURL = workingDirectory
 
-        // Si binaire embarqué dans Resources/dosbox-staging/, transmettre les ressources DOSBox Staging
+        // Ne surcharger XDG_DATA_DIRS que pour un binaire plat hors bundle .app
         var env = ProcessInfo.processInfo.environment
         let engineDir = binaryURL.deletingLastPathComponent()
+        let isInsideAppBundle = engineDir.lastPathComponent == "MacOS"
         let resourcesDir = engineDir.appendingPathComponent("resources")
-        if FileManager.default.fileExists(atPath: resourcesDir.path) {
+        if !isInsideAppBundle && FileManager.default.fileExists(atPath: resourcesDir.path) {
             env["XDG_DATA_DIRS"] = resourcesDir.path
         }
         p.environment = env
@@ -325,6 +344,9 @@ public final class EngineManager: ObservableObject {
                 guard let self else { return }
                 if let gid = gameID {
                     self.logsByGame[gid, default: []].append("\(Self.timestamp()) | Fin du processus (code \(status))")
+                    if status != 0 {
+                        self.lastError = L("err.dosboxExit", Int(status))
+                    }
                 }
                 self.activeProcess = nil
                 self.runningGameID = nil
@@ -349,10 +371,10 @@ public final class EngineManager: ObservableObject {
     public static func findBundledBinary() -> URL? {
         let fm = FileManager.default
         let candidates: [URL?] = [
-            Bundle.main.resourceURL?.appendingPathComponent("dosbox-staging/DOSBox Staging.app/Contents/MacOS/dosbox"),
+            Bundle.main.resourceURL?.appendingPathComponent("dosbox-staging/MacOS/dosbox"),
             Bundle.main.resourceURL?.appendingPathComponent("dosbox-staging/dosbox"),
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-                .appendingPathComponent("Resources/dosbox-staging/DOSBox Staging.app/Contents/MacOS/dosbox"),
+                .appendingPathComponent("Resources/dosbox-staging/MacOS/dosbox"),
             URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
                 .appendingPathComponent("Resources/dosbox-staging/dosbox")
         ]
@@ -378,6 +400,18 @@ public final class EngineManager: ObservableObject {
     }
 
     public static func readVersion(of binaryURL: URL) -> String? {
+        // 0. Lecture instantanée depuis le fichier VERSION (voisin ou dossier parent de MacOS/)
+        let versionCandidates = [
+            binaryURL.deletingLastPathComponent().appendingPathComponent("VERSION"),
+            binaryURL.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("VERSION")
+        ]
+        for versionFile in versionCandidates {
+            if let raw = try? String(contentsOf: versionFile, encoding: .utf8) {
+                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { return trimmed }
+            }
+        }
+
         // 1. Lecture instantanée depuis Contents/Info.plist si dans un bundle .app
         let plistURL = binaryURL
             .deletingLastPathComponent()

@@ -295,12 +295,42 @@ struct AddGameSheet: View {
             }
         }
         folderPath = resolvedFolder.path
-        detectedExecutables = LibraryStore.scanExecutables(in: resolvedFolder.path)
+        let detailed = LibraryStore.scanExecutablesDetailed(in: resolvedFolder.path)
+        let dosCompatible = detailed.filter { $0.format.isDOSCompatible }
+        detectedExecutables = dosCompatible.isEmpty ? detailed.map(\.relativePath) : dosCompatible.map(\.relativePath)
         selectedExecutable = detectedExecutables.first ?? ""
+
+        // Vérifier s'il s'agit d'un dossier GOG DOS (dosbox_*_single.conf)
+        if let gog = DOSExecutableInspector.parseGOGConf(in: resolvedFolder) {
+            if let gogExe = gog.executable, !gogExe.isEmpty {
+                if !detectedExecutables.contains(gogExe) {
+                    detectedExecutables.insert(gogExe, at: 0)
+                }
+                selectedExecutable = gogExe
+            }
+            if let relCD = gog.cdImageRelativePath {
+                let fullCD = resolvedFolder.appendingPathComponent(relCD).path
+                if FileManager.default.fileExists(atPath: fullCD) {
+                    cdImagePath = fullCD
+                }
+            }
+        }
+
+        // Alerte immédiate si seuls des exécutables Windows PE / NE sont présents
+        if dosCompatible.isEmpty, let firstNonDOS = detailed.first {
+            if firstNonDOS.format == .windowsPE {
+                errorMessage = L("err.windowsPE", firstNonDOS.relativePath)
+            } else if firstNonDOS.format == .windowsNE {
+                errorMessage = L("err.windowsNE", firstNonDOS.relativePath)
+            }
+        }
+
         if title.trimmingCharacters(in: .whitespaces).isEmpty {
             title = resolvedFolder.lastPathComponent
         }
-        runAutoConfig()
+        if errorMessage == nil {
+            runAutoConfig()
+        }
     }
 
     private func runAutoConfig() {

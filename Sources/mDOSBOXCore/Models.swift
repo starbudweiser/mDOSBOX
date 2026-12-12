@@ -152,9 +152,9 @@ public enum CPUArch: String, Codable, CaseIterable, Identifiable, Sendable {
     public var dosboxValue: String {
         switch self {
         case .pentium: return "pentium_mmx"
-        case .i486dx2: return "486_slow"
-        case .i386dx: return "386_slow"
-        case .i286: return "386_prefetch"
+        case .i486dx2: return "486"
+        case .i386dx: return "386"
+        case .i286: return "386"
         }
     }
 

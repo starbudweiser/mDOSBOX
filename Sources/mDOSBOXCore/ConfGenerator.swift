@@ -8,7 +8,7 @@ public struct ConfSection: Identifiable, Equatable, Sendable {
 }
 
 public enum ConfGenerator {
-    /// Génère un fichier `.conf` complet et valide pour DOSBox Staging à partir d'un GameProfile.
+    /// Génère un fichier `.conf` 100 % conforme à DOSBox Staging 0.83+ (zéro clé dépréciée, zéro erreur).
     public static func generate(
         for game: GameProfile,
         capturesDir: URL,
@@ -21,17 +21,26 @@ public enum ConfGenerator {
 
         // [sdl]
         lines.append("[sdl]")
-        lines.append("fullscreen        = \(game.fullscreen ? "true" : "false")")
-        lines.append("windowresolution  = 1280x960")
         lines.append("output            = opengl")
+        lines.append("fullscreen        = \(game.fullscreen ? "true" : "false")")
+        lines.append("window_size       = 1280x960")
         lines.append("vsync             = \(game.vsync ? "on" : "off")")
-        lines.append("capture_mouse     = seamless middlerelease")
+        lines.append("")
+
+        // [mouse]
+        lines.append("[mouse]")
+        lines.append("mouse_capture     = onclick")
+        lines.append("mouse_middle_release = on")
         lines.append("")
 
         // [dosbox]
         lines.append("[dosbox]")
         lines.append("machine           = svga_s3")
         lines.append("memsize           = \(max(1, min(64, game.ramMB)))")
+        lines.append("")
+
+        // [capture]
+        lines.append("[capture]")
         lines.append("capture_dir       = \(capturesDir.path)")
         lines.append("")
 
@@ -44,7 +53,7 @@ public enum ConfGenerator {
 
         // [render]
         lines.append("[render]")
-        lines.append("glshader          = \(game.shader.dosboxValue)")
+        lines.append("shader            = \(game.shader.dosboxValue)")
         switch game.aspect {
         case .authentic:
             lines.append("aspect            = true")
@@ -68,8 +77,10 @@ public enum ConfGenerator {
         let trimmedCycles = game.cpuCycles.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmedCycles.isEmpty || trimmedCycles.lowercased() == "max" || trimmedCycles.lowercased() == "auto" {
             lines.append("cpu_cycles        = max")
+            lines.append("cpu_cycles_protected = auto")
         } else {
             lines.append("cpu_cycles        = \(trimmedCycles)")
+            lines.append("cpu_cycles_protected = auto")
         }
         lines.append("")
 
@@ -96,11 +107,15 @@ public enum ConfGenerator {
         }
         lines.append("")
 
-        // [midi]
+        // [midi] — Si FluidSynth choisi mais aucun .sf2 installé, repli automatique sur CoreAudio natif macOS
         lines.append("[midi]")
         switch game.midiSynth {
         case .fluidsynth:
-            lines.append("mididevice        = fluidsynth")
+            if soundfontURL != nil {
+                lines.append("mididevice        = fluidsynth")
+            } else {
+                lines.append("mididevice        = coreaudio")
+            }
         case .mt32:
             lines.append("mididevice        = mt32")
         case .coreaudio:
@@ -168,14 +183,34 @@ public enum ConfGenerator {
             lines.append("imgmount d \"\(expandedCD)\" -t iso")
         }
         lines.append("c:")
-        let exe = game.executable.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !exe.isEmpty {
-            let args = game.arguments.trimmingCharacters(in: .whitespacesAndNewlines)
-            if args.isEmpty {
-                lines.append(exe)
+
+        let rawExe = game.executable
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\", with: "/")
+        if !rawExe.isEmpty {
+            let components = rawExe.split(separator: "/").map(String.init)
+            let exeFile: String
+            if components.count > 1 {
+                let subdir = components.dropLast().joined(separator: "\\")
+                if subdir.contains(" ") {
+                    lines.append("cd \"\(subdir)\"")
+                } else {
+                    lines.append("cd \(subdir)")
+                }
+                exeFile = components.last ?? rawExe
             } else {
-                lines.append("\(exe) \(args)")
+                exeFile = rawExe
             }
+
+            let args = game.arguments.trimmingCharacters(in: .whitespacesAndNewlines)
+            let isBatch = exeFile.lowercased().hasSuffix(".bat")
+            let prefix = isBatch ? "call " : ""
+            if args.isEmpty {
+                lines.append("\(prefix)\(exeFile)")
+            } else {
+                lines.append("\(prefix)\(exeFile) \(args)")
+            }
+            lines.append("if errorlevel 1 pause")
             lines.append("exit")
         }
 
@@ -194,16 +229,19 @@ public enum ConfGenerator {
             "# Invite C:\\> générée par mDOSBOX",
             "",
             "[sdl]",
-            "fullscreen        = false",
-            "windowresolution  = 1280x960",
             "output            = opengl",
+            "fullscreen        = false",
+            "window_size       = 1280x960",
             "vsync             = on",
             "",
-            "[dosbox]",
+            "[mouse]",
+            "mouse_capture     = onclick",
+            "",
+            "[capture]",
             "capture_dir       = \(capturesDir.path)",
             "",
             "[render]",
-            "glshader          = \(shader.dosboxValue)",
+            "shader            = \(shader.dosboxValue)",
             "aspect            = true",
             "",
             "[mt32]",

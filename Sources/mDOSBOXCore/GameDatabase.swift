@@ -64,7 +64,19 @@ public final class GameDatabase {
         let folderURL = URL(fileURLWithPath: expanded, isDirectory: true)
         let folderName = Self.normalize(folderURL.lastPathComponent)
         let normalizedTitle = Self.normalize(titleHint)
-        let normalizedExe = executable.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let trimmedExe = executable.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedExe = URL(fileURLWithPath: trimmedExe).lastPathComponent.uppercased()
+
+        // Ne jamais identifier un binaire Windows PE (ex. Special Edition 2010) comme un jeu MS-DOS
+        if !trimmedExe.isEmpty {
+            let exeURL = folderURL.appendingPathComponent(trimmedExe)
+            if FileManager.default.fileExists(atPath: exeURL.path) {
+                let fmt = DOSExecutableInspector.inspect(fileURL: exeURL)
+                if fmt == .windowsPE {
+                    return .genericBalanced
+                }
+            }
+        }
 
         let scannedFiles = Self.collectRelativeFiles(in: folderURL, maxDepth: 2)
         let upperFileNames = Set(scannedFiles.map { $0.uppercased() })

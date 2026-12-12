@@ -49,33 +49,20 @@ if [ -z "$APP_PATH" ]; then
 fi
 
 rm -rf "$OUT"
-mkdir -p "$OUT"
-# On copie l'ensemble de DOSBox Staging.app ou son contenu MacOS + Frameworks + resources
-cp -R "$APP_PATH/Contents/MacOS/dosbox" "$OUT/dosbox"
-chmod +x "$OUT/dosbox"
+mkdir -p "$OUT/MacOS"
+cp -R "$APP_PATH/Contents/MacOS/dosbox" "$OUT/MacOS/dosbox"
+chmod +x "$OUT/MacOS/dosbox"
 
-if [ -d "$APP_PATH/Contents/Frameworks" ]; then
-  cp -R "$APP_PATH/Contents/Frameworks" "$OUT/Frameworks"
-  # Ajuster le rpath si le binaire cherche @executable_path/../Frameworks
-  install_name_tool -add_rpath "@executable_path/Frameworks" "$OUT/dosbox" 2>/dev/null || true
+if [ -d "$APP_PATH/Contents/MacOS/lib" ]; then
+  cp -R "$APP_PATH/Contents/MacOS/lib" "$OUT/MacOS/lib"
 fi
-if [ -d "$APP_PATH/Contents/Resources/resources" ]; then
-  cp -R "$APP_PATH/Contents/Resources/resources" "$OUT/resources"
-elif [ -d "$APP_PATH/Contents/Resources" ]; then
-  mkdir -p "$OUT/resources"
-  cp -R "$APP_PATH/Contents/Resources/"* "$OUT/resources/" 2>/dev/null || true
+if [ -d "$APP_PATH/Contents/Resources" ]; then
+  cp -R "$APP_PATH/Contents/Resources" "$OUT/Resources"
 fi
-
-# Conserver aussi la copie complète de la structure si des chemins relatifs ../Frameworks sont attendus
-mkdir -p "$OUT/DOSBox Staging.app/Contents"
-cp -R "$APP_PATH/Contents/MacOS" "$OUT/DOSBox Staging.app/Contents/"
-[ -d "$APP_PATH/Contents/Frameworks" ] && cp -R "$APP_PATH/Contents/Frameworks" "$OUT/DOSBox Staging.app/Contents/"
-[ -d "$APP_PATH/Contents/Resources" ] && cp -R "$APP_PATH/Contents/Resources" "$OUT/DOSBox Staging.app/Contents/"
-[ -f "$APP_PATH/Contents/Info.plist" ] && cp "$APP_PATH/Contents/Info.plist" "$OUT/DOSBox Staging.app/Contents/"
-# Supprimer la copie à plat pour éviter toute duplication et utiliser le bundle interne intact (rpaths natifs!)
-rm -f "$OUT/dosbox"
-rm -rf "$OUT/Frameworks" "$OUT/resources"
 
 xattr -cr "$OUT" 2>/dev/null || true
-VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$OUT/DOSBox Staging.app/Contents/Info.plist" 2>/dev/null || echo "$TAG")"
-echo "OK : DOSBox Staging $VER embarqué dans $OUT"
+VER_RAW="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Contents/Info.plist" 2>/dev/null || echo "$TAG")"
+VER="${VER_RAW%%-*}"
+VER="${VER#v}"
+printf "%s\n" "$VER" > "$OUT/VERSION"
+echo "OK : DOSBox Staging $VER embarqué (MacOS/ + Resources/) dans $OUT"
