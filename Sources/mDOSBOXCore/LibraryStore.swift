@@ -1,0 +1,227 @@
+import Foundation
+
+public enum LibraryError: LocalizedError {
+    case zipExtractionFailed(String)
+    case folderNotFound(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .zipExtractionFailed(let detail): return L("err.zipExtract", detail)
+        case .folderNotFound(let path): return L("err.folderMissing", path)
+        }
+    }
+}
+
+@MainActor
+public final class LibraryStore: ObservableObject {
+    public static let shared = LibraryStore()
+
+    @Published public var games: [GameProfile] = []
+    @Published public var settings: AppSettings = AppSettings()
+    @Published public var selectedGameID: UUID?
+    @Published public var filter: LibraryFilter = .all
+    @Published public var searchQuery: String = ""
+
+    private let libraryURL: URL
+    private let settingsURL: URL
+
+    public init(libraryURL: URL = AppPaths.libraryFile, settingsURL: URL = AppPaths.settingsFile) {
+        self.libraryURL = libraryURL
+        self.settingsURL = settingsURL
+        try? AppPaths.ensureDirectories()
+        load()
+    }
+
+    public var selectedGame: GameProfile? {
+        guard let id = selectedGameID else { return filteredGames.first }
+        return games.first(where: { $0.id == id })
+    }
+
+    public var filteredGames: [GameProfile] {
+        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return games.filter { g in
+            switch filter {
+            case .all: break
+            case .favorites:
+                if !g.isFavorite { return false }
+            case .recent:
+                if g.lastPlayedAt == nil { return false }
+            case .mt32:
+                if g.midiSynth != .mt32 { return false }
+            }
+            if !q.isEmpty {
+                let hay = "\(g.title) \(g.genre) \(g.studio) \(g.executable)".lowercased()
+                if !hay.contains(q) { return false }
+            }
+            return true
+        }
+    }
+
+    public func count(for filter: LibraryFilter) -> Int {
+        switch filter {
+        case .all: return games.count
+        case .favorites: return games.filter(\.isFavorite).count
+        case .recent: return games.filter { $0.lastPlayedAt != nil }.count
+        case .mt32: return games.filter { $0.midiSynth == .mt32 }.count
+        }
+    }
+
+    public func load() {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+
+        if let data = try? Data(contentsOf: settingsURL),
+           let decoded = try? decoder.decode(AppSettings.self, from: data) {
+            settings = decoded
+        }
+        Localization.shared.setLanguagePreference(settings.languageCode)
+
+        if let data = try? Data(contentsOf: libraryURL),
+           let decoded = try? decoder.decode([GameProfile].self, from: data) {
+            games = decoded
+            selectedGameID = games.first?.id
+        }
+    }
+
+    public func saveLibrary() {
+        try? AppPaths.ensureDirectories()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(games) {
+            try? data.write(to: libraryURL, options: .atomic)
+        }
+    }
+
+    public func saveSettings() {
+        try? AppPaths.ensureDirectories()
+        Localization.shared.setLanguagePreference(settings.languageCode)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(settings) {
+            try? data.write(to: settingsURL, options: .atomic)
+        }
+    }
+
+    public func addGame(_ game: GameProfile) {
+        games.insert(game, at: 0)
+        selectedGameID = game.id
+        saveLibrary()
+    }
+
+    public func updateGame(_ game: GameProfile) {
+        guard let idx = games.firstIndex(where: { $0.id == game.id }) else { return }
+        games[idx] = game
+        saveLibrary()
+    }
+
+    public func removeGame(id: UUID) {
+        games.removeAll(where: { $0.id == id })
+        if selectedGameID == id {
+            selectedGameID = filteredGames.first?.id ?? games.first?.id
+        }
+        try? FileManager.default.removeItem(at: AppPaths.confFile(for: id))
+        saveLibrary()
+    }
+
+    public func duplicateGame(id: UUID) {
+        guard var copy = games.first(where: { $0.id == id }) else { return }
+        copy.id = UUID()
+        copy.title += " (copie)"
+        copy.createdAt = Date()
+        copy.playtimeSeconds = 0
+        copy.lastPlayedAt = nil
+        copy.customConfOverride = false
+        addGame(copy)
+    }
+
+    public func toggleFavorite(id: UUID) {
+        guard let idx = games.firstIndex(where: { $0.id == id }) else { return }
+        games[idx].isFavorite.toggle()
+        saveLibrary()
+    }
+
+    public func recordSession(gameID: UUID, durationSeconds: Int) {
+        guard let idx = games.firstIndex(where: { $0.id == gameID }) else { return }
+        games[idx].playtimeSeconds += max(0, durationSeconds)
+        games[idx].lastPlayedAt = Date()
+        saveLibrary()
+    }
+
+    @discardableResult
+    public func applyAutoConfig(for gameID: UUID, hasMt32Roms: Bool) -> AutoConfigMatch? {
+        guard let idx = games.firstIndex(where: { $0.id == gameID }) else { return nil }
+        var game = games[idx]
+        let match = GameDatabase.shared.applyAutoConfig(to: &game, hasMt32Roms: hasMt32Roms)
+        games[idx] = game
+        saveLibrary()
+        return match
+    }
+
+    /// Scanne un dossier DOS et retourne les exécutables (.EXE, .COM, .BAT), les principaux en tête.
+    public static func scanExecutables(in folderPath: String) -> [String] {
+        let expanded = AppPaths.expandTilde(folderPath)
+        let url = URL(fileURLWithPath: expanded, isDirectory: true)
+        guard let items = try? FileManager.default.contentsOfDirectory(atPath: url.path) else { return [] }
+
+        let validExts: Set<String> = ["exe", "com", "bat"]
+        let secondaryNames: Set<String> = [
+            "setup.exe", "install.exe", "setsound.exe", "sound.exe", "config.exe",
+            "dos4gw.exe", "dos32a.exe", "uninst.exe", "uninstall.exe", "readme.bat",
+            "dm.exe", "sersetup.exe", "ipxsetup.exe", "dwango.exe"
+        ]
+
+        let candidates = items.filter { name in
+            let ext = URL(fileURLWithPath: name).pathExtension.lowercased()
+            return validExts.contains(ext)
+        }
+
+        return candidates.sorted { a, b in
+            let aLow = a.lowercased()
+            let bLow = b.lowercased()
+            let aSec = secondaryNames.contains(aLow)
+            let bSec = secondaryNames.contains(bLow)
+            if aSec != bSec { return !aSec }
+            let aIsExe = aLow.hasSuffix(".exe")
+            let bIsExe = bLow.hasSuffix(".exe")
+            if aIsExe != bIsExe { return aIsExe }
+            return aLow < bLow
+        }
+    }
+
+    /// Extrait une archive .ZIP dans `<defaultDOSFolder>/<nomArchive>/` sans modifier l'archive d'origine.
+    public static func extractZipArchive(_ zipURL: URL, into destinationRoot: URL) throws -> URL {
+        let fm = FileManager.default
+        try fm.createDirectory(at: destinationRoot, withIntermediateDirectories: true)
+        let baseName = zipURL.deletingPathExtension().lastPathComponent
+        var target = destinationRoot.appendingPathComponent(baseName, isDirectory: true)
+        var suffix = 2
+        while fm.fileExists(atPath: target.path) {
+            target = destinationRoot.appendingPathComponent("\(baseName)-\(suffix)", isDirectory: true)
+            suffix += 1
+        }
+        try fm.createDirectory(at: target, withIntermediateDirectories: true)
+
+        let p = Process()
+        let pipe = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        p.arguments = ["-x", "-k", zipURL.path, target.path]
+        p.standardOutput = pipe
+        p.standardError = pipe
+        try p.run()
+        p.waitUntilExit()
+        if p.terminationStatus != 0 {
+            let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+            try? fm.removeItem(at: target)
+            throw LibraryError.zipExtractionFailed(out.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+
+        // Si le ZIP contenait un unique sous-dossier racine, on descend dedans automatiquement.
+        if let contents = try? fm.contentsOfDirectory(at: target, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]),
+           contents.count == 1,
+           (try? contents[0].resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+            return contents[0]
+        }
+        return target
+    }
+}

@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mDOSBOX — Maquettes comparatives (Socle)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --rr: 20; }
+body {
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background: #0b0b0d;
+  color: #f5f5f7;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 40px;
+}
+
+/* ---------- Barre de pilotage de la maquette (hors fenêtre) ---------- */
+.page-top {
+  padding: 18px 28px 6px;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.page-top h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.page-top h1 .brand-m { color: #f59e0b; }
+.page-top .sub { color: #98989f; font-size: 13px; }
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 28px 8px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  background: #232327;
+  color: #f5f5f7;
+  border: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.tabs button:hover { background: #2c2c31; }
+.tabs button.on { background: #f59e0b; color: #1c180e; font-weight: 600; }
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 28px 10px;
+  color: #98989f;
+  flex-wrap: wrap;
+}
+.tools input[type="range"] { width: 200px; accent-color: #f59e0b; cursor: pointer; }
+.tools .seg {
+  display: inline-flex;
+  background: #232327;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.tools .seg button {
+  border: 0;
+  background: transparent;
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.tools .seg button.on { background: #38383e; font-weight: 600; }
+.tools output { color: #f5f5f7; font-weight: 600; min-width: 26px; font-variant-numeric: tabular-nums; }
+.legend { color: #98989f; padding: 0 28px 14px; max-width: 1160px; font-size: 12.5px; }
+
+.stage { padding: 0 28px; }
+
+/* ---------- Fenêtre commune mDOSBOX ---------- */
+.win {
+  width: 1140px;
+  height: 700px;
+  display: grid;
+  grid-template-rows: 36px 1fr;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+  color: var(--t);
+  border-radius: var(--rw);
+  box-shadow: var(--sh);
+  font-size: var(--fs-body, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barre de titre compacte : 36 px */
+.titlebar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 12px;
+  background: var(--bar-bg);
+  border-bottom: var(--bar-bd);
+  user-select: none;
+  z-index: 2;
+}
+.lights { display: flex; gap: 7px; align-items: center; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.lights i:nth-child(1) { background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; }
+.lights i:nth-child(3) { background: #28c840; }
+
+.brand {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  margin-left: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+.brand .m { color: var(--brand-m); }
+
+.engine-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 10px;
+  font-size: 12px;
+  color: var(--t2);
+}
+.engine-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+
+.bar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Boutons centrés (règle Socle) */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--rc);
+  background: var(--ctl);
+  color: var(--t);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease;
+}
+.btn:hover { background: var(--ctl-hover); }
+.btn.lg { height: 34px; padding: 0 16px; font-size: 13px; font-weight: 600; }
+.btn.pri { background: var(--cta-bg); color: var(--cta-fg); font-weight: 600; }
+.btn.pri:hover { filter: brightness(0.95); }
+.btn.icon-only { width: 26px; padding: 0; }
+.btn.lg.icon-only { width: 34px; padding: 0; }
+.btn svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Corps 2 colonnes */
+.workspace {
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  gap: var(--pane-gap);
+  padding: var(--pane-pad);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Colonne latérale */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+  border: var(--panel-bd);
+  border-radius: var(--rp);
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Filigrane discret (Socle standard uniquement) */
+.watermark {
+  display: none;
+  position: absolute;
+  right: -46px;
+  bottom: -44px;
+  width: 240px;
+  height: 240px;
+  opacity: 0.05;
+  color: var(--t);
+  pointer-events: none;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 11px;
+  background: var(--field-bg);
+  border-radius: var(--rf);
+  color: var(--t2);
+  font-size: 12.5px;
+  flex: none;
+}
+.search-box svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.75; flex: none; }
+.search-box input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--t);
+  font: inherit;
+  outline: none;
+}
+.search-box input::placeholder { color: var(--t2); }
+
+/* Grille symétrique 2x2 pour filtres (jamais de ligne orpheline) */
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex: none;
+}
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--rch);
+  background: var(--ctl);
+  color: var(--t);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.filter-pill:hover { background: var(--ctl-hover); }
+.filter-pill span.cnt { font-size: 11px; opacity: 0.75; }
+.filter-pill.on { background: var(--acc); color: var(--onacc); font-weight: 600; }
+.filter-pill.on span.cnt { opacity: 0.85; }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--t2);
+  padding: 2px 4px 0;
+  flex: none;
+}
+
+.game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+
+.game-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: var(--rrow);
+  cursor: pointer;
+  background: transparent;
+  transition: background 130ms ease;
+  border: 0;
+  text-align: left;
+  width: 100%;
+  color: var(--t);
+  font: inherit;
+}
+.game-row:hover { background: var(--row-hover); }
+.game-row.sel { background: var(--sel); }
+
+.game-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--rico);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: -0.02em;
+  flex: none;
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+}
+
+.game-meta { min-width: 0; overflow: hidden; }
+.game-title {
+  display: block;
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--t);
+}
+.game-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+
+.game-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--rch);
+  background: var(--ctl);
+  color: var(--tag-fg);
+  white-space: nowrap;
+}
+
+/* Encart de résumé centré en bas de barre latérale */
+.side-summary {
+  flex: none;
+  background: var(--summary-bg);
+  border: var(--card-bd);
+  border-radius: var(--rb);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.side-summary strong { font-size: 12.5px; font-weight: 600; color: var(--t); }
+.side-summary span { font-size: 11.5px; color: var(--t2); }
+.side-summary .btn { margin-top: 6px; width: 100%; }
+
+/* Zone principale (fiche du jeu sélectionné) */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: var(--main-bg);
+  border: var(--main-bd);
+  border-radius: var(--rmain);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* En-tête du jeu */
+.hero {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--card);
+  border: var(--card-bd);
+  border-radius: var(--rb);
+  flex: none;
+}
+.hero-ico {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--rico-lg);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  background: var(--tile-bg);
+  color: var(--tile-fg);
+}
+.hero-info { min-width: 0; }
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hero-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--t); }
+.hero-sub {
+  font-size: 12px;
+  color: var(--t2);
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; color: var(--acc-text); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 21px;
+  padding: 0 8px;
+  border-radius: var(--rch);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--ctl);
+  color: var(--t2);
+}
+.pill.ok { background: var(--pill-ok-bg); color: var(--pill-ok-fg); }
+.pill.info { background: var(--pill-info-bg); color: var(--pill-info-fg); }
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* Grille 2x2 des 4 modules matériels DOSBox Staging */
+.cfg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.cfg-card {
+  background: var(--card);
+  border: var(--card-bd);
+  border-radius: var(--rb);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.cfg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cfg-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cfg-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rcat);
+  display: grid;
+  place-items: center;
+  background: var(--cat-bg, var(--ctl));
+  color: var(--cat-fg, var(--t));
+  flex: none;
+}
+.cfg-badge svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cfg-title { font-size: 13.5px; font-weight: 650; color: var(--t); }
+.cfg-subtitle { font-size: 11.5px; color: var(--sub-color); }
+
+.kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 2px;
+  flex: 1;
+  justify-content: space-between;
+}
+.kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+}
+.kv-label { font-size: 12px; color: var(--t2); white-space: nowrap; }
+.kv-val {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kv-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 25px;
+  padding: 0 9px;
+  border-radius: var(--rc);
+  background: var(--ctl);
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.kv-select .chev { opacity: 0.6; font-size: 10px; }
+
+.meter-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.meter {
+  width: 96px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ctl);
+  overflow: hidden;
+}
+.meter i { display: block; height: 100%; background: var(--acc); border-radius: inherit; }
+
+/* Pied de fiche (état manette, captures, actions rapides) */
+.footbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  background: var(--card);
+  border: var(--card-bd);
+  border-radius: var(--rb);
+  font-size: 12px;
+  color: var(--t2);
+  flex: none;
+}
+.foot-left { display: flex; align-items: center; gap: 16px; }
+.foot-item { display: inline-flex; align-items: center; gap: 6px; }
+.foot-item b { color: var(--t); font-weight: 600; }
+.foot-right { display: flex; align-items: center; gap: 6px; }
+
+/* ==========================================================================
+   DESIGN 1 : FLAT ROUND (mat, arrondi réglable, pastel sombre / sable clair)
+   ========================================================================== */
+[data-d="round"] {
+  --rw: calc(var(--rr) * 0.85px + 6px);
+  --rp: calc(var(--rr) * 0.65px + 2px);
+  --rmain: calc(var(--rr) * 0.65px + 2px);
+  --rb: calc(var(--rr) * 0.65px);
+  --rc: calc(var(--rr) * 0.45px + 2px);
+  --rf: calc(var(--rr) * 0.9px + 4px);
+  --rch: calc(var(--rr) * 0.9px + 4px);
+  --rrow: calc(var(--rr) * 0.55px);
+  --rico: calc(var(--rr) * 0.4px + 3px);
+  --rico-lg: calc(var(--rr) * 0.55px + 4px);
+  --rcat: calc(var(--rr) * 0.4px + 3px);
+  --pane-gap: 8px;
+  --pane-pad: 8px;
+  --sh: 0 22px 54px rgba(0,0,0,.40);
+  --bar-bg: var(--bg);
+  --bar-bd: 0;
+  --sub-color: var(--t2);
+}
+[data-d="round"][data-th="sombre"] {
+  --bg: #131316;
+  --main-bg: #1c1c1f;
+  --panel: #232327;
+  --card: #232327;
+  --summary-bg: #1c1c1f;
+  --field-bg: #2c2c31;
+  --ctl: #2c2c31;
+  --ctl-hover: #36363c;
+  --row-hover: #2c2c31;
+  --sel: #35353a;
+  --panel-bd: 0.5px solid rgba(255,255,255,.09);
+  --main-bd: 0.5px solid rgba(255,255,255,.09);
+  --card-bd: 0.5px solid rgba(255,255,255,.08);
+  --t: #f5f5f7;
+  --t2: #98989f;
+  --brand-m: #f59e0b;
+  --acc: #84c2ff;
+  --onacc: #062847;
+  --acc-text: #84c2ff;
+  --cta-bg: #84c2ff;
+  --cta-fg: #062847;
+  --ok: #8ee6ad;
+  --tag-fg: #84c2ff;
+  --pill-ok-bg: #2c2c31;
+  --pill-ok-fg: #8ee6ad;
+  --pill-info-bg: #2c2c31;
+  --pill-info-fg: #b8a9ff;
+}
+[data-d="round"][data-th="clair"] {
+  --bg: #ece3d0;
+  --main-bg: #f7f1e3;
+  --panel: #f7f1e3;
+  --card: #f7f1e3;
+  --summary-bg: #efe7d3;
+  --field-bg: #e6dcc4;
+  --ctl: #e1d6bd;
+  --ctl-hover: #d8cbae;
+  --row-hover: #e6dbc0;
+  --sel: #dbcdae;
+  --panel-bd: 0.5px solid #d6c9ab;
+  --main-bd: 0.5px solid #d6c9ab;
+  --card-bd: 0.5px solid #d6c9ab;
+  --t: #2b2619;
+  --t2: #5c533d;
+  --brand-m: #c25e1a;
+  --acc: #e78a4e;
+  --onacc: #1c180e;
+  --acc-text: #a8501c;
+  --cta-bg: #e78a4e;
+  --cta-fg: #1c180e;
+  --ok: #276038;
+  --tag-fg: #a8501c;
+  --pill-ok-bg: #d9e6c9;
+  --pill-ok-fg: #1f4a2c;
+  --pill-info-bg: #e1d6bd;
+  --pill-info-fg: #2b2619;
+  --sh: 0 22px 54px rgba(0,0,0,.22);
+}
+/* Pastilles pastel officielles Flat Round */
+[data-d="round"] .cfg-card[data-cat="video"] { --cat-bg: #7dd3e8; --cat-fg: #092c36; }
+[data-d="round"] .cfg-card[data-cat="audio"] { --cat-bg: #b8a9ff; --cat-fg: #20164d; }
+[data-d="round"] .cfg-card[data-cat="cpu"]   { --cat-bg: #f9cf87; --cat-fg: #422804; }
+[data-d="round"] .cfg-card[data-cat="drive"] { --cat-bg: #8ee6ad; --cat-fg: #0e331c; }
+
+[data-d="round"] .tile-c0 { --tile-bg: #f79d9d; --tile-fg: #4a1010; }
+[data-d="round"] .tile-c1 { --tile-bg: #7dd3e8; --tile-fg: #092c36; }
+[data-d="round"] .tile-c2 { --tile-bg: #f9cf87; --tile-fg: #422804; }
+[data-d="round"] .tile-c3 { --tile-bg: #b8a9ff; --tile-fg: #20164d; }
+[data-d="round"] .tile-c4 { --tile-bg: #e2a8f8; --tile-fg: #381147; }
+[data-d="round"] .tile-c5 { --tile-bg: #8ee6ad; --tile-fg: #0e331c; }
+
+/* ==========================================================================
+   DESIGN 2 : SOCLE STANDARD (plat, dense, angles droits champs, action ambre)
+   ========================================================================== */
+[data-d="socle"] {
+  --fs-body: 12px;
+  --rw: 6px;
+  --rp: 0px;
+  --rmain: 0px;
+  --rb: 4px;
+  --rc: 4px;
+  --rf: 0px;
+  --rch: 4px;
+  --rrow: 4px;
+  --rico: 4px;
+  --rico-lg: 4px;
+  --rcat: 4px;
+  --pane-gap: 0px;
+  --pane-pad: 0px;
+  --sh: 0 20px 50px rgba(0,0,0,.5);
+}
+[data-d="socle"][data-th="sombre"] {
+  --bg: #131316;
+  --bar-bg: #232327;
+  --bar-bd: 1px solid #303035;
+  --panel: #1c1c1f;
+  --panel-bd: 0;
+  --main-bg: #131316;
+  --main-bd: 0;
+  --card: #1c1c1f;
+  --summary-bg: #232327;
+  --card-bd: 1px solid #303035;
+  --field-bg: #0c0c0e;
+  --ctl: #2c2c31;
+  --ctl-hover: #38383e;
+  --row-hover: #2c2c31;
+  --sel: #35353a;
+  --t: #f5f5f7;
+  --t2: #98989f;
+  --brand-m: #fbbf24;
+  --acc: #0369a1;
+  --onacc: #ffffff;
+  --acc-text: #409cff;
+  --sub-color: #409cff;
+  --cta-bg: #fbbf24;
+  --cta-fg: #1a1a1a;
+  --ok: #30d158;
+  --tag-fg: #409cff;
+  --pill-ok-bg: #14391f;
+  --pill-ok-fg: #86efac;
+  --pill-info-bg: #232327;
+  --pill-info-fg: #409cff;
+}
+[data-d="socle"][data-th="clair"] {
+  --bg: #ece3d0;
+  --bar-bg: #f7f1e3;
+  --bar-bd: 1px solid #d6c9ab;
+  --panel: #f7f1e3;
+  --panel-bd: 0;
+  --main-bg: #ece3d0;
+  --main-bd: 0;
+  --card: #f7f1e3;
+  --summary-bg: #efe7d3;
+  --card-bd: 1px solid #d6c9ab;
+  --field-bg: #e6dcc4;
+  --ctl: #e1d6bd;
+  --ctl-hover: #d8cbae;
+  --row-hover: #e6dbc0;
+  --sel: #dbcdae;
+  --t: #2b2619;
+  --t2: #5c533d;
+  --brand-m: #b45309;
+  --acc: #0369a1;
+  --onacc: #ffffff;
+  --acc-text: #035a87;
+  --sub-color: #035a87;
+  --cta-bg: #fbbf24;
+  --cta-fg: #1a1a1a;
+  --ok: #276038;
+  --tag-fg: #035a87;
+  --pill-ok-bg: #d9e6c9;
+  --pill-ok-fg: #1f4a2c;
+  --pill-info-bg: #e1d6bd;
+  --pill-info-fg: #035a87;
+  --sh: 0 20px 50px rgba(0,0,0,.22);
+}
+[data-d="socle"] .side { border-right: 1px solid var(--socle-div, #303035); }
+[data-d="socle"][data-th="clair"] .side { border-right: 1px solid #d6c9ab; }
+[data-d="socle"] .watermark { display: block; }
+[data-d="socle"] .btn.pri { text-transform: uppercase; letter-spacing: 0.04em; padding: 0 18px; }
+[data-d="socle"] .game-ico,
+[data-d="socle"] .hero-ico { --tile-bg: var(--ctl); --tile-fg: var(--acc-text); }
+[data-d="socle"] .cfg-badge { --cat-bg: var(--ctl); --cat-fg: var(--acc-text); }
+
+/* ==========================================================================
+   DESIGN 3 : FLAT MAT (surfaces mates macOS, filets 0.5px, bleu système)
+   ========================================================================== */
+[data-d="mat"] {
+  --rw: 13px;
+  --rp: 13px;
+  --rmain: 12px;
+  --rb: 12px;
+  --rc: 999px;
+  --rf: 999px;
+  --rch: 999px;
+  --rrow: 10px;
+  --rico: 8px;
+  --rico-lg: 14px;
+  --rcat: 8px;
+  --pane-gap: 8px;
+  --pane-pad: 8px;
+  --bar-bg: var(--bg);
+  --bar-bd: 0;
+  --sub-color: var(--t2);
+  --sh: 0 20px 50px rgba(0,0,0,.38);
+}
+[data-d="mat"][data-th="sombre"] {
+  --bg: #131316;
+  --main-bg: #1c1c1f;
+  --panel: #232327;
+  --card: #232327;
+  --summary-bg: #1c1c1f;
+  --field-bg: rgba(255,255,255,.08);
+  --ctl: rgba(255,255,255,.08);
+  --ctl-hover: rgba(255,255,255,.13);
+  --row-hover: rgba(255,255,255,.07);
+  --sel: rgba(255,255,255,.15);
+  --panel-bd: 0.5px solid rgba(255,255,255,.09);
+  --main-bd: 0.5px solid rgba(255,255,255,.09);
+  --card-bd: 0.5px solid rgba(255,255,255,.09);
+  --t: #f5f5f7;
+  --t2: rgba(235,235,245,.62);
+  --brand-m: #f59e0b;
+  --acc: #0a84ff;
+  --onacc: #ffffff;
+  --acc-text: #409cff;
+  --cta-bg: #0a84ff;
+  --cta-fg: #ffffff;
+  --ok: #30d158;
+  --tag-fg: rgba(235,235,245,.78);
+  --pill-ok-bg: rgba(48,209,88,.16);
+  --pill-ok-fg: #30d158;
+  --pill-info-bg: rgba(255,255,255,.08);
+  --pill-info-fg: rgba(235,235,245,.82);
+}
+[data-d="mat"][data-th="clair"] {
+  --bg: #ece3d0;
+  --main-bg: #f7f1e3;
+  --panel: #f7f1e3;
+  --card: #f7f1e3;
+  --summary-bg: #efe7d3;
+  --field-bg: rgba(43,38,25,.06);
+  --ctl: rgba(43,38,25,.06);
+  --ctl-hover: rgba(43,38,25,.10);
+  --row-hover: rgba(43,38,25,.06);
+  --sel: rgba(43,38,25,.11);
+  --panel-bd: 0.5px solid rgba(43,38,25,.13);
+  --main-bd: 0.5px solid rgba(43,38,25,.13);
+  --card-bd: 0.5px solid rgba(43,38,25,.13);
+  --t: #2b2619;
+  --t2: #5c533d;
+  --brand-m: #c25e1a;
+  --acc: #007aff;
+  --onacc: #ffffff;
+  --acc-text: #0066d6;
+  --cta-bg: #007aff;
+  --cta-fg: #ffffff;
+  --ok: #276038;
+  --tag-fg: #5c533d;
+  --pill-ok-bg: rgba(39,96,56,.14);
+  --pill-ok-fg: #276038;
+  --pill-info-bg: rgba(43,38,25,.07);
+  --pill-info-fg: #2b2619;
+  --sh: 0 20px 50px rgba(0,0,0,.20);
+}
+[data-d="mat"] .tile-c0,
+[data-d="mat"] .tile-c1,
+[data-d="mat"] .tile-c2,
+[data-d="mat"] .tile-c3,
+[data-d="mat"] .tile-c4,
+[data-d="mat"] .tile-c5 { --tile-bg: var(--ctl); --tile-fg: var(--t); }
+[data-d="mat"] .cfg-badge { --cat-bg: var(--ctl); --cat-fg: var(--t); }
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="brand-m">m</span>DOSBOX — Maquettes comparatives</h1>
+  <span class="sub">Écran principal dans les trois designs de Socle · cliquez sur un jeu pour changer de fiche</span>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-d="round" class="on">Flat Round</button>
+  <button data-d="socle">Socle standard</button>
+  <button data-d="mat">Flat Mat</button>
+</nav>
+
+<div class="tools" id="tools">
+  <span class="seg" id="seg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair (sable)</button>
+  </span>
+  <label class="rad" for="rr">Arrondis</label>
+  <input class="rad" type="range" id="rr" min="0" max="32" value="20">
+  <output class="rad" id="rrv">20</output>
+  <span class="seg rad" id="presets">
+    <button data-v="0">Carré</button>
+    <button data-v="10">Doux</button>
+    <button data-v="20" class="on">Rond</button>
+    <button data-v="32">Très rond</button>
+  </span>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="stage">
+  <div class="win" id="win" data-d="round" data-th="sombre">
+
+    <!-- Barre de titre compacte 36 px -->
+    <header class="titlebar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="brand"><span class="m">m</span>DOSBOX</div>
+      <div class="engine-status">
+        <span class="engine-dot"></span>
+        <span>DOSBox Staging 0.82.0 · Apple Silicon</span>
+      </div>
+      <div class="bar-actions">
+        <button class="btn" type="button">
+          <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Invite C:\&gt;
+        </button>
+        <button class="btn" type="button">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Ajouter un jeu
+        </button>
+        <button class="btn icon-only" type="button" title="Réglages">
+          <svg viewBox="0 0 24 24"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Corps -->
+    <div class="workspace">
+
+      <!-- Barre latérale -->
+      <aside class="side">
+        <svg class="watermark" viewBox="0 0 120 120" aria-hidden="true">
+          <rect x="12" y="18" width="96" height="72" rx="10" fill="none" stroke="currentColor" stroke-width="8"/>
+          <polyline points="30,44 48,56 30,68" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="56" y1="68" x2="86" y2="68" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+          <line x1="36" y1="104" x2="84" y2="104" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>
+        </svg>
+
+        <div class="search-box">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Rechercher un jeu…">
+        </div>
+
+        <!-- Filtres en grille symétrique 2x2 -->
+        <div class="filter-grid" id="filterGrid">
+          <button class="filter-pill on" data-f="all" type="button"><span>Tous</span><span class="cnt">6</span></button>
+          <button class="filter-pill" data-f="fav" type="button"><span>Favoris</span><span class="cnt">3</span></button>
+          <button class="filter-pill" data-f="recent" type="button"><span>Récents</span><span class="cnt">4</span></button>
+          <button class="filter-pill" data-f="mt32" type="button"><span>MT-32</span><span class="cnt">3</span></button>
+        </div>
+
+        <div class="section-head">
+          <span>Bibliothèque</span>
+          <span id="gameCount">6 jeux</span>
+        </div>
+
+        <div class="game-list" id="gameList"></div>
+
+        <div class="side-summary">
+          <strong>Moteur prêt</strong>
+          <span>ROM MT-32 · SoundFont SC-55</span>
+          <button class="btn" type="button">Ouvrir le dossier DOS</button>
+        </div>
+      </aside>
+
+      <!-- Fiche principale du jeu -->
+      <main class="main">
+        <section class="hero">
+          <div class="hero-ico tile-c0" id="heroIco">D2</div>
+          <div class="hero-info">
+            <div class="hero-title-row">
+              <h2 class="hero-title" id="heroTitle">DOOM II: Hell on Earth</h2>
+              <span class="pill info" id="heroGenre">FPS · 1994</span>
+              <span class="pill ok" id="heroPlaytime">12 h 40</span>
+            </div>
+            <div class="hero-sub">
+              <span id="heroStudio">id Software</span>
+              <span>·</span>
+              <span class="mono" id="heroPath">~/DOS/DOOM2</span>
+              <span>·</span>
+              <span id="heroLast">Dernier lancement : hier</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn lg pri" type="button" id="btnLaunch">
+              <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+              Lancer
+            </button>
+            <button class="btn lg" type="button">Éditer .conf</button>
+            <button class="btn lg icon-only" type="button" title="Plus d'actions">
+              <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="cfg-grid">
+          <!-- Carte 1 : Vidéo & CRT -->
+          <article class="cfg-card" data-cat="video">
+            <div class="cfg-head">
+              <div class="cfg-title-wrap">
+                <div class="cfg-badge">
+                  <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </div>
+                <div>
+                  <div class="cfg-title">Vidéo &amp; écran CRT</div>
+                  <div class="cfg-subtitle">Rendu OpenGL et filtres adaptatifs</div>
+                </div>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-label">Shader GL</span><span class="kv-select" id="vShader">CRT Adaptatif (VGA) <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Ratio d'image</span><span class="kv-select" id="vAspect">4:3 authentique <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Affichage</span><span class="kv-val" id="vDisplay">Fenêtre 1280 × 960 · 60 Hz</span></div>
+              <div class="kv-row"><span class="kv-label">Synchronisation</span><span class="kv-val" id="vSync">VSync actif · Pixels nets</span></div>
+            </div>
+          </article>
+
+          <!-- Carte 2 : Audio & MIDI -->
+          <article class="cfg-card" data-cat="audio">
+            <div class="cfg-head">
+              <div class="cfg-title-wrap">
+                <div class="cfg-badge">
+                  <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </div>
+                <div>
+                  <div class="cfg-title">Audio &amp; MIDI</div>
+                  <div class="cfg-subtitle">Cartes son et synthétiseurs intégrés</div>
+                </div>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-label">Carte son</span><span class="kv-select" id="aCard">Sound Blaster 16 <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Synthé MIDI</span><span class="kv-select" id="aMidi">FluidSynth · SC-55 <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Effets &amp; mixage</span><span class="kv-val" id="aFx">Réverbération moyenne</span></div>
+              <div class="kv-row">
+                <span class="kv-label">Volume principal</span>
+                <span class="meter-wrap">
+                  <span class="meter"><i id="aVolBar" style="width:85%"></i></span>
+                  <span class="kv-val" id="aVolTxt">85 %</span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Carte 3 : Processeur & Mémoire -->
+          <article class="cfg-card" data-cat="cpu">
+            <div class="cfg-head">
+              <div class="cfg-title-wrap">
+                <div class="cfg-badge">
+                  <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                </div>
+                <div>
+                  <div class="cfg-title">Processeur &amp; mémoire</div>
+                  <div class="cfg-subtitle">Cadence CPU et mémoire étendue</div>
+                </div>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-label">Cœur d'émulation</span><span class="kv-select" id="cCore">Dynamique · ARM64 <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Architecture</span><span class="kv-select" id="cArch">Pentium 100 MHz <span class="chev">▾</span></span></div>
+              <div class="kv-row"><span class="kv-label">Cycles CPU</span><span class="kv-val" id="cCycles">Auto (max 100 %)</span></div>
+              <div class="kv-row"><span class="kv-label">Mémoire RAM</span><span class="kv-val" id="cRam">16 Mo · XMS + EMS</span></div>
+            </div>
+          </article>
+
+          <!-- Carte 4 : Lecteurs & Lancement -->
+          <article class="cfg-card" data-cat="drive">
+            <div class="cfg-head">
+              <div class="cfg-title-wrap">
+                <div class="cfg-badge">
+                  <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                </div>
+                <div>
+                  <div class="cfg-title">Lecteurs &amp; lancement</div>
+                  <div class="cfg-subtitle">Montages autoexec et exécutable</div>
+                </div>
+              </div>
+            </div>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-label">Lecteur C:\</span><span class="mono" id="dC">~/DOS/DOOM2</span></div>
+              <div class="kv-row"><span class="kv-label">Lecteur D:\ (CD)</span><span class="mono" id="dD">Aucun disque</span></div>
+              <div class="kv-row"><span class="kv-label">Exécutable</span><span class="mono" id="dExe">DOOM2.EXE</span></div>
+              <div class="kv-row"><span class="kv-label">Arguments</span><span class="mono" id="dArgs">-file SIGIL.WAD</span></div>
+            </div>
+          </article>
+        </section>
+
+        <footer class="footbar">
+          <div class="foot-left">
+            <span class="foot-item"><span class="engine-dot"></span>Manette : <b>DualSense USB</b></span>
+            <span class="foot-item">Captures : <b id="fShots">14 écrans · 2 vidéos</b></span>
+          </div>
+          <div class="foot-right">
+            <button class="btn" type="button">Mapper clavier</button>
+            <button class="btn" type="button">Captures</button>
+            <button class="btn" type="button">Journal</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAMES = [
+  {
+    id: 'doom2', mono: 'D2', color: 'tile-c0',
+    title: 'DOOM II: Hell on Earth', year: 1994, genre: 'FPS', studio: 'id Software',
+    audioShort: 'SB16', tag: 'SC-55', playtime: '12 h 40', last: 'Dernier lancement : hier',
+    fav: true, recent: true, mt32: false,
+    path: '~/DOS/DOOM2', shader: 'CRT Adaptatif (VGA)', aspect: '4:3 authentique',
+    display: 'Fenêtre 1280 × 960 · 60 Hz', sync: 'VSync actif · Pixels nets',
+    card: 'Sound Blaster 16', midi: 'FluidSynth · SC-55', fx: 'Réverbération moyenne', vol: 85,
+    core: 'Dynamique · ARM64', arch: 'Pentium 100 MHz', cycles: 'Auto (max 100 %)', ram: '16 Mo · XMS + EMS',
+    driveC: '~/DOS/DOOM2', driveD: 'Aucun disque', exe: 'DOOM2.EXE', args: '-file SIGIL.WAD',
+    shots: '14 écrans · 2 vidéos'
+  },
+  {
+    id: 'mi2', mono: 'MI', color: 'tile-c1',
+    title: 'Monkey Island 2', year: 1991, genre: 'Aventure', studio: 'LucasArts',
+    audioShort: 'MT-32', tag: 'MT-32', playtime: '8 h 15', last: 'Dernier lancement : il y a 3 jours',
+    fav: true, recent: true, mt32: true,
+    path: '~/DOS/MONKEY2', shader: 'CRT Adaptatif (VGA)', aspect: '4:3 authentique',
+    display: 'Fenêtre 1280 × 960 · 60 Hz', sync: 'VSync actif · Scanlines douces',
+    card: 'Sound Blaster Pro 2', midi: 'Roland MT-32 (v1.07)', fx: 'Chœur léger · Stéréo', vol: 90,
+    core: 'Normal · Précis', arch: '386 DX 33 MHz', cycles: 'Fixe · 6 000 cycles', ram: '8 Mo · EMS',
+    driveC: '~/DOS/MONKEY2', driveD: 'Aucun disque', exe: 'MONKEY2.EXE', args: 'r',
+    shots: '9 écrans · 1 vidéo'
+  },
+  {
+    id: 'dune2', mono: 'DU', color: 'tile-c2',
+    title: 'Dune II: Battle for Arrakis', year: 1992, genre: 'Stratégie', studio: 'Westwood Studios',
+    audioShort: 'SB Pro', tag: 'MT-32', playtime: '19 h 05', last: 'Dernier lancement : samedi',
+    fav: true, recent: true, mt32: true,
+    path: '~/DOS/DUNE2', shader: 'Sharp (Pixels nets)', aspect: '4:3 authentique',
+    display: 'Plein écran · Retina', sync: 'VSync actif · Entier',
+    card: 'Sound Blaster Pro 2', midi: 'Roland MT-32 (v1.07)', fx: 'Réverbération faible', vol: 80,
+    core: 'Normal · Précis', arch: '486 DX 33 MHz', cycles: 'Fixe · 12 000 cycles', ram: '16 Mo · XMS',
+    driveC: '~/DOS/DUNE2', driveD: 'Aucun disque', exe: 'DUNE2.EXE', args: 'Aucun',
+    shots: '22 écrans · 0 vidéo'
+  },
+  {
+    id: 'pop', mono: 'PP', color: 'tile-c3',
+    title: 'Prince of Persia', year: 1990, genre: 'Plateforme', studio: 'Brøderbund',
+    audioShort: 'AdLib', tag: 'AdLib', playtime: '4 h 50', last: 'Dernier lancement : il y a 9 jours',
+    fav: false, recent: true, mt32: false,
+    path: '~/DOS/PRINCE', shader: 'CRT Adaptatif (EGA/VGA)', aspect: '4:3 authentique',
+    display: 'Fenêtre 1024 × 768 · 60 Hz', sync: 'VSync actif · Pixels nets',
+    card: 'AdLib OPL2 + SB', midi: 'Désactivé', fx: 'Filtre passe-bas vintage', vol: 75,
+    core: 'Normal · Précis', arch: '286 12 MHz', cycles: 'Fixe · 3 000 cycles', ram: '4 Mo · Conventionnelle',
+    driveC: '~/DOS/PRINCE', driveD: 'Aucun disque', exe: 'PRINCE.EXE', args: 'vga adlib',
+    shots: '6 écrans · 1 vidéo'
+  },
+  {
+    id: 'u7', mono: 'U7', color: 'tile-c4',
+    title: 'Ultima VII: The Black Gate', year: 1992, genre: 'RPG', studio: 'Origin Systems',
+    audioShort: 'MT-32', tag: 'MT-32', playtime: '31 h 20', last: 'Dernier lancement : le mois dernier',
+    fav: false, recent: false, mt32: true,
+    path: '~/DOS/ULTIMA7', shader: 'CRT Adaptatif (VGA)', aspect: '4:3 authentique',
+    display: 'Fenêtre 1280 × 960 · 60 Hz', sync: 'VSync actif · Pixels nets',
+    card: 'Sound Blaster 16', midi: 'Roland MT-32 (CM-32L)', fx: 'Réverbération moyenne', vol: 88,
+    core: 'Normal · Précis', arch: '486 DX2 66 MHz', cycles: 'Fixe · 18 000 cycles', ram: '16 Mo · XMS seul',
+    driveC: '~/DOS/ULTIMA7', driveD: 'ULTIMA7.CUE', exe: 'ULTIMA7.COM', args: 'Aucun',
+    shots: '18 écrans · 0 vidéo'
+  },
+  {
+    id: 'hosp', mono: 'TH', color: 'tile-c5',
+    title: 'Theme Hospital', year: 1997, genre: 'Gestion', studio: 'Bullfrog',
+    audioShort: 'SC-55', tag: 'SC-55', playtime: '15 h 10', last: 'Dernier lancement : il y a 2 semaines',
+    fav: false, recent: false, mt32: false,
+    path: '~/DOS/HOSPITAL', shader: 'Sharp (Pixels nets)', aspect: '4:3 authentique',
+    display: 'Fenêtre 1280 × 960 · 60 Hz', sync: 'VSync actif · Entier',
+    card: 'Sound Blaster 16', midi: 'FluidSynth · SC-55', fx: 'Crossfeed léger', vol: 82,
+    core: 'Dynamique · ARM64', arch: 'Pentium 133 MHz', cycles: 'Auto (max 100 %)', ram: '32 Mo · XMS + EMS',
+    driveC: '~/DOS/HOSPITAL', driveD: 'HOSPITAL.ISO', exe: 'HOSPITAL.EXE', args: 'Aucun',
+    shots: '11 écrans · 1 vidéo'
+  }
+];
+
+let currentFilter = 'all';
+let currentQuery = '';
+let selectedId = 'doom2';
+
+const win = document.getElementById('win');
+const rr = document.getElementById('rr');
+const rrv = document.getElementById('rrv');
+const legend = document.getElementById('legend');
+const gameList = document.getElementById('gameList');
+const gameCount = document.getElementById('gameCount');
+
+const LEGENDS = {
+  round: 'Flat Round : mat, arrondi réglable, palette pastel en sombre (accent bleu pastel #84c2ff) et clair sable (accent orange sable #e78a4e). Aucun contour sur la sélection.',
+  socle: 'Socle standard : plat, dense (12 px), filets 1 px, champs à angles droits, bouton principal ambre, filigrane dans la barre latérale. Sombre et clair sable.',
+  mat: 'Flat Mat : surfaces mates opaques posées à 8 px des bords, filets 0,5 px, capsules et accent bleu système (style SOCiALS). Sombre et clair sable.'
+};
+
+function renderList() {
+  const q = currentQuery.trim().toLowerCase();
+  const filtered = GAMES.filter(g => {
+    if (currentFilter === 'fav' && !g.fav) return false;
+    if (currentFilter === 'recent' && !g.recent) return false;
+    if (currentFilter === 'mt32' && !g.mt32) return false;
+    if (q && !(g.title.toLowerCase().includes(q) || g.genre.toLowerCase().includes(q) || g.studio.toLowerCase().includes(q))) return false;
+    return true;
+  });
+  gameCount.textContent = filtered.length + (filtered.length > 1 ? ' jeux' : ' jeu');
+  if (filtered.length && !filtered.some(g => g.id === selectedId)) {
+    selectedId = filtered[0].id;
+  }
+  gameList.innerHTML = '';
+  filtered.forEach(g => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'game-row' + (g.id === selectedId ? ' sel' : '');
+    btn.innerHTML = `
+      <span class="game-ico ${g.color}">${g.mono}</span>
+      <span class="game-meta">
+        <span class="game-title" title="${g.title}">${g.title}</span>
+        <span class="game-sub">${g.year} · ${g.genre}</span>
+      </span>
+      <span class="game-tag">${g.tag}</span>
+    `;
+    btn.onclick = () => { selectedId = g.id; renderList(); renderDetail(); };
+    gameList.appendChild(btn);
+  });
+}
+
+function renderDetail() {
+  const g = GAMES.find(x => x.id === selectedId) || GAMES[0];
+  const ico = document.getElementById('heroIco');
+  ico.className = 'hero-ico ' + g.color;
+  ico.textContent = g.mono;
+  document.getElementById('heroTitle').textContent = g.title;
+  document.getElementById('heroGenre').textContent = g.genre + ' · ' + g.year;
+  document.getElementById('heroPlaytime').textContent = g.playtime;
+  document.getElementById('heroStudio').textContent = g.studio;
+  document.getElementById('heroPath').textContent = g.path;
+  document.getElementById('heroLast').textContent = g.last;
+
+  document.getElementById('vShader').innerHTML = g.shader + ' <span class="chev">▾</span>';
+  document.getElementById('vAspect').innerHTML = g.aspect + ' <span class="chev">▾</span>';
+  document.getElementById('vDisplay').textContent = g.display;
+  document.getElementById('vSync').textContent = g.sync;
+
+  document.getElementById('aCard').innerHTML = g.card + ' <span class="chev">▾</span>';
+  document.getElementById('aMidi').innerHTML = g.midi + ' <span class="chev">▾</span>';
+  document.getElementById('aFx').textContent = g.fx;
+  document.getElementById('aVolBar').style.width = g.vol + '%';
+  document.getElementById('aVolTxt').textContent = g.vol + ' %';
+
+  document.getElementById('cCore').innerHTML = g.core + ' <span class="chev">▾</span>';
+  document.getElementById('cArch').innerHTML = g.arch + ' <span class="chev">▾</span>';
+  document.getElementById('cCycles').textContent = g.cycles;
+  document.getElementById('cRam').textContent = g.ram;
+
+  document.getElementById('dC').textContent = g.driveC;
+  document.getElementById('dD').textContent = g.driveD;
+  document.getElementById('dExe').textContent = g.exe;
+  document.getElementById('dArgs').textContent = g.args;
+  document.getElementById('fShots').textContent = g.shots;
+}
+
+function setDesign(d) {
+  win.dataset.d = d;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.d === d));
+  document.querySelectorAll('.rad').forEach(e => e.style.display = d === 'round' ? '' : 'none');
+  legend.textContent = LEGENDS[d];
+}
+function setRadius(v) {
+  document.documentElement.style.setProperty('--rr', v);
+  win.style.setProperty('--rr', v);
+  rr.value = v;
+  rrv.textContent = v;
+  document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', +b.dataset.v === +v));
+}
+
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setDesign(b.dataset.d));
+rr.oninput = () => setRadius(rr.value);
+document.querySelectorAll('#presets button').forEach(b => b.onclick = () => setRadius(b.dataset.v));
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  win.dataset.th = b.dataset.th;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+});
+document.querySelectorAll('#filterGrid button').forEach(b => b.onclick = () => {
+  currentFilter = b.dataset.f;
+  document.querySelectorAll('#filterGrid button').forEach(x => x.classList.toggle('on', x === b));
+  renderList();
+  renderDetail();
+});
+document.getElementById('searchInput').oninput = e => {
+  currentQuery = e.target.value;
+  renderList();
+  renderDetail();
+};
+
+setDesign('round');
+setRadius(20);
+renderList();
+renderDetail();
+</script>
+</body>
+</html>

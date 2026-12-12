@@ -1,0 +1,1712 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mDOSBOX — Maquettes détaillées (Flat Round)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ---------- Tokens Flat Round (Sombre pastel / Clair sable) ---------- */
+:root {
+  --rr: 14;
+  --rw: 14px;
+  --rp: 12px;
+  --rmain: 12px;
+  --rb: 12px;
+  --rc: 9px;
+  --rf: 999px;
+  --rch: 999px;
+  --rrow: 11px;
+  --rico: 9px;
+  --rico-lg: 14px;
+  --rcat: 9px;
+  --rsheet: 26px;
+}
+
+body {
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  background: #0b0b0d;
+  color: #f5f5f7;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 44px;
+}
+
+/* ---------- Barre de pilotage des écrans ---------- */
+.page-top {
+  padding: 18px 28px 6px;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.page-top h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.page-top h1 .brand-m { color: #f59e0b; }
+.page-top .sub { color: #98989f; font-size: 13px; }
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 28px 14px;
+  flex-wrap: wrap;
+}
+.screen-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.screen-tabs button {
+  background: #232327;
+  color: #f5f5f7;
+  border: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.screen-tabs button:hover { background: #2c2c31; }
+.screen-tabs button.on { background: #84c2ff; color: #062847; font-weight: 600; }
+
+.seg-ctrl {
+  display: inline-flex;
+  background: #232327;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg-ctrl button {
+  border: 0;
+  background: transparent;
+  color: #f5f5f7;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.seg-ctrl button.on { background: #38383e; font-weight: 600; }
+
+.stage {
+  padding: 4px 28px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ---------- Thèmes Flat Round sur la fenêtre ---------- */
+.app-host[data-th="sombre"] {
+  --bg: #131316;
+  --main-bg: #1c1c1f;
+  --panel: #232327;
+  --card: #232327;
+  --card-alt: #1c1c1f;
+  --floating: #2c2c31;
+  --field-bg: #2c2c31;
+  --ctl: #2c2c31;
+  --ctl-hover: #36363c;
+  --row-hover: #2c2c31;
+  --sel: #35353a;
+  --bd: rgba(255,255,255,.09);
+  --bd-subtle: rgba(255,255,255,.07);
+  --t: #f5f5f7;
+  --t2: #98989f;
+  --t3: #6e6e76;
+  --brand-m: #f59e0b;
+  --acc: #84c2ff;
+  --onacc: #062847;
+  --acc-text: #84c2ff;
+  --ok: #8ee6ad;
+  --ok-ink: #0e331c;
+  --warn: #f9cf87;
+  --warn-ink: #422804;
+  --danger: #f79d9d;
+  --danger-ink: #4a1010;
+  --cyan: #7dd3e8;
+  --cyan-ink: #092c36;
+  --lav: #b8a9ff;
+  --lav-ink: #20164d;
+  --lilac: #e2a8f8;
+  --lilac-ink: #381147;
+  --scrim: rgba(0,0,0,.48);
+  --sh: 0 24px 56px rgba(0,0,0,.44);
+  --sh-float: 0 14px 36px rgba(0,0,0,.38);
+  --code-bg: #0c0c0e;
+}
+
+.app-host[data-th="clair"] {
+  --bg: #ece3d0;
+  --main-bg: #f7f1e3;
+  --panel: #f7f1e3;
+  --card: #f7f1e3;
+  --card-alt: #efe7d3;
+  --floating: #fbf7ec;
+  --field-bg: #e6dcc4;
+  --ctl: #e1d6bd;
+  --ctl-hover: #d8cbae;
+  --row-hover: #e6dbc0;
+  --sel: #dbcdae;
+  --bd: #d6c9ab;
+  --bd-subtle: #e3d9c1;
+  --t: #2b2619;
+  --t2: #5c533d;
+  --t3: #857859;
+  --brand-m: #c25e1a;
+  --acc: #e78a4e;
+  --onacc: #1c180e;
+  --acc-text: #a8501c;
+  --ok: #276038;
+  --ok-ink: #f7f1e3;
+  --warn: #764b06;
+  --warn-ink: #f7f1e3;
+  --danger: #9e2c1b;
+  --danger-ink: #f7f1e3;
+  --cyan: #7dd3e8;
+  --cyan-ink: #092c36;
+  --lav: #b8a9ff;
+  --lav-ink: #20164d;
+  --lilac: #e2a8f8;
+  --lilac-ink: #381147;
+  --scrim: rgba(43,38,25,.30);
+  --sh: 0 22px 54px rgba(0,0,0,.22);
+  --sh-float: 0 14px 36px rgba(43,38,25,.22);
+  --code-bg: #efe7d3;
+}
+
+/* ---------- Écrans cachés/affichés ---------- */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ---------- Base fenêtre principale 1140 x 700 ---------- */
+.win {
+  width: 1140px;
+  height: 700px;
+  display: grid;
+  grid-template-rows: 36px 1fr;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+  color: var(--t);
+  border-radius: var(--rw);
+  box-shadow: var(--sh);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barre de titre compacte 36 px */
+.titlebar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 12px;
+  background: var(--bg);
+  user-select: none;
+  z-index: 2;
+}
+.lights { display: flex; gap: 7px; align-items: center; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+.lights i:nth-child(1) { background: #ff5f57; }
+.lights i:nth-child(2) { background: #febc2e; }
+.lights i:nth-child(3) { background: #28c840; }
+
+.brand {
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  margin-left: 6px;
+}
+.brand .m { color: var(--brand-m); }
+
+.engine-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--t2);
+}
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
+.dot.warn { background: var(--warn); }
+
+.bar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Boutons centrés */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--rc);
+  background: var(--ctl);
+  color: var(--t);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms ease;
+}
+.btn:hover { background: var(--ctl-hover); }
+.btn.lg { height: 34px; padding: 0 16px; font-size: 13px; font-weight: 600; }
+.btn.md { height: 30px; padding: 0 13px; font-size: 12.5px; font-weight: 500; }
+.btn.pri { background: var(--acc); color: var(--onacc); font-weight: 600; }
+.btn.pri:hover { filter: brightness(0.95); }
+.btn.danger { background: var(--ctl); color: var(--danger); }
+.btn.icon-only { width: 26px; padding: 0; }
+.btn.lg.icon-only { width: 34px; padding: 0; }
+.btn svg { width: 14px; height: 14px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Corps 2 colonnes posées à 8 px */
+.workspace {
+  display: grid;
+  grid-template-columns: 288px 1fr;
+  gap: 8px;
+  padding: 0 8px 8px 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Barre latérale */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel);
+  border: 0.5px solid var(--bd);
+  border-radius: var(--rp);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--field-bg);
+  border-radius: var(--rf);
+  color: var(--t2);
+  font-size: 12.5px;
+  flex: none;
+}
+.search-box svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.75; flex: none; }
+.search-box input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--t);
+  font: inherit;
+  outline: none;
+}
+.search-box input::placeholder { color: var(--t2); }
+
+/* Grille symétrique 2x2 */
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex: none;
+}
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--rch);
+  background: var(--ctl);
+  color: var(--t);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.filter-pill:hover { background: var(--ctl-hover); }
+.filter-pill .cnt { font-size: 11px; opacity: 0.72; }
+.filter-pill.on { background: var(--acc); color: var(--onacc); font-weight: 600; }
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--t2);
+  padding: 2px 4px 0;
+  flex: none;
+}
+
+.game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.game-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: var(--rrow);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  width: 100%;
+  color: var(--t);
+  font: inherit;
+  transition: background 130ms ease;
+}
+.game-row:hover { background: var(--row-hover); }
+.game-row.sel { background: var(--sel); }
+
+.game-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--rico);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 11.5px;
+  flex: none;
+}
+.game-meta { min-width: 0; overflow: hidden; }
+.game-title {
+  display: block;
+  font-weight: 600;
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--t2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 1px;
+}
+.game-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--rch);
+  background: var(--ctl);
+  color: var(--acc-text);
+  white-space: nowrap;
+}
+
+.side-summary {
+  flex: none;
+  background: var(--card-alt);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.side-summary strong { font-size: 12.5px; font-weight: 600; }
+.side-summary span { font-size: 11.5px; color: var(--t2); }
+.side-summary .btn { margin-top: 6px; width: 100%; }
+
+/* Pastilles de couleurs pastel */
+.c-coral { background: #f79d9d; color: #4a1010; }
+.c-cyan  { background: #7dd3e8; color: #092c36; }
+.c-peach { background: #f9cf87; color: #422804; }
+.c-lav   { background: #b8a9ff; color: #20164d; }
+.c-lilac { background: #e2a8f8; color: #381147; }
+.c-mint  { background: #8ee6ad; color: #0e331c; }
+
+/* Zone principale */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  background: var(--main-bg);
+  border: 0.5px solid var(--bd);
+  border-radius: var(--rmain);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* En-tête fiche jeu */
+.hero {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  flex: none;
+}
+.hero-ico {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--rico-lg);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 18px;
+}
+.hero-info { min-width: 0; }
+.hero-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hero-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.hero-sub { font-size: 12px; color: var(--t2); margin-top: 3px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11.5px; color: var(--acc-text); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 21px;
+  padding: 0 9px;
+  border-radius: var(--rch);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--ctl);
+  color: var(--t2);
+}
+.pill.ok { color: var(--ok); }
+.pill.lav { color: var(--lav); }
+[data-th="clair"] .pill.lav { color: var(--t); }
+
+.hero-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* Grille 2x2 de cartes matérielles */
+.cfg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+}
+.cfg-card {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cfg-title-wrap { display: flex; align-items: center; gap: 10px; }
+.cfg-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--rcat);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cfg-badge svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cfg-title { font-size: 13.5px; font-weight: 650; }
+.cfg-subtitle { font-size: 11.5px; color: var(--t2); }
+
+.kv-list { display: flex; flex-direction: column; gap: 7px; flex: 1; justify-content: space-between; }
+.kv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
+.kv-label { font-size: 12px; color: var(--t2); white-space: nowrap; }
+.kv-val { font-size: 12px; font-weight: 600; text-align: right; white-space: nowrap; }
+.kv-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--rc);
+  background: var(--ctl);
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 500;
+}
+.meter-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.meter { width: 96px; height: 6px; border-radius: 999px; background: var(--ctl); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--acc); border-radius: inherit; }
+
+.footbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  font-size: 12px;
+  color: var(--t2);
+  flex: none;
+}
+.foot-left { display: flex; align-items: center; gap: 16px; }
+.foot-item { display: inline-flex; align-items: center; gap: 6px; }
+.foot-item b { color: var(--t); font-weight: 600; }
+.foot-right { display: flex; align-items: center; gap: 6px; }
+
+/* ---------- ÉCRAN 2 : PREMIER LANCEMENT ---------- */
+.empty-side-box {
+  flex: 1;
+  border: 1px dashed var(--bd);
+  border-radius: var(--rb);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  gap: 6px;
+  color: var(--t2);
+  font-size: 12px;
+}
+.welcome-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 16px;
+  padding: 24px 36px;
+}
+.app-icon-lg {
+  width: 80px;
+  height: 80px;
+  border-radius: 18px;
+  background: #f59e0b;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+.app-icon-lg svg { width: 44px; height: 44px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.welcome-title { font-size: 24px; font-weight: 750; letter-spacing: -0.02em; }
+.welcome-title .m { color: var(--brand-m); }
+.welcome-desc { font-size: 13.5px; color: var(--t2); max-width: 460px; line-height: 1.5; }
+.welcome-cta { display: flex; gap: 10px; margin-top: 2px; }
+.welcome-label { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--t2); margin-top: 10px; }
+.import-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 156px);
+  gap: 10px;
+}
+.import-tile {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: 14px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.import-tile:hover { background: var(--row-hover); }
+.import-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; }
+.import-ico svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.import-tile strong { font-size: 12.5px; font-weight: 600; }
+.import-tile span { font-size: 11px; color: var(--t2); }
+
+/* ---------- ÉCRAN 3 : FEUILLE AJOUTER UN JEU ---------- */
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.sheet {
+  width: 720px;
+  background: var(--main-bg);
+  border: 0.5px solid var(--bd);
+  border-radius: var(--rsheet);
+  box-shadow: var(--sh-float);
+  padding: 24px 26px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sheet-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.sheet-head p { font-size: 12.5px; color: var(--t2); margin-top: 3px; }
+
+.dropzone {
+  background: var(--card);
+  border: 1px dashed var(--bd);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.drop-left { display: flex; align-items: center; gap: 12px; }
+.drop-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.drop-ico svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.drop-title { font-size: 13px; font-weight: 600; }
+.drop-sub { font-size: 11.5px; color: var(--t2); margin-top: 2px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.field label { font-size: 11.5px; font-weight: 600; color: var(--t2); padding-left: 2px; }
+.input-pill {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--rc);
+  background: var(--field-bg);
+  color: var(--t);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.swatch-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+}
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+.sheet-hint { font-size: 11.5px; color: var(--t2); }
+.sheet-btns { display: flex; gap: 8px; }
+
+/* ---------- ÉCRAN 4 : ÉDITEUR .CONF & JOURNAL ---------- */
+.conf-layout {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+.conf-nav {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.conf-nav-item {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: var(--t2);
+  cursor: pointer;
+}
+.conf-nav-item.on { background: var(--sel); color: var(--t); font-weight: 600; }
+
+.conf-right {
+  display: grid;
+  grid-template-rows: 1fr 164px;
+  gap: 10px;
+  min-height: 0;
+}
+.code-pane {
+  background: var(--code-bg);
+  border: 0.5px solid var(--bd);
+  border-radius: var(--rb);
+  padding: 14px 16px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow: auto;
+  color: var(--t);
+}
+.c-sec { color: var(--acc-text); font-weight: 700; }
+.c-key { color: var(--t); }
+.c-val { color: var(--ok); }
+.c-com { color: var(--t2); }
+
+.log-pane {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.log-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; }
+.log-lines {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--t2);
+  overflow: auto;
+}
+.log-lines .ok { color: var(--ok); }
+.log-lines .hi { color: var(--t); }
+
+/* ---------- ÉCRAN 5 : CAPTURES & SAUVEGARDES ---------- */
+.media-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+}
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.shot-card {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.shot-thumb {
+  height: 118px;
+  background: var(--code-bg);
+  position: relative;
+  display: grid;
+  place-items: center;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  color: var(--t2);
+}
+.shot-scanlines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, rgba(255,255,255,.04) 0px, rgba(255,255,255,.04) 1px, transparent 1px, transparent 4px);
+}
+.shot-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(19,19,22,.82);
+  color: #f5f5f7;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.shot-meta {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.shot-meta small { display: block; color: var(--t2); font-size: 11px; margin-top: 2px; }
+
+.saves-panel {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: var(--rb);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--card-alt);
+}
+.save-row strong { font-size: 12.5px; }
+.save-row span { font-size: 11.5px; color: var(--t2); margin-left: 10px; }
+
+/* ---------- ÉCRAN 6 : FENÊTRE RÉGLAGES (640 px) ---------- */
+.settings-win {
+  width: 640px;
+  background: var(--bg);
+  color: var(--t);
+  border-radius: var(--rw);
+  box-shadow: var(--sh);
+  overflow: hidden;
+  border: 0.5px solid var(--bd);
+}
+.settings-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px 10px 14px;
+  border-bottom: 0.5px solid var(--bd);
+  gap: 18px;
+}
+.settings-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 auto;
+  padding-right: 46px;
+}
+.stab {
+  width: 96px;
+  height: 52px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--t2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+}
+.stab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.stab.on { background: var(--sel); color: var(--t); font-weight: 600; }
+
+.settings-body {
+  padding: 18px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.spane { display: none; flex-direction: column; gap: 16px; }
+.spane.on { display: flex; }
+.sgroup-title { font-size: 12px; font-weight: 600; color: var(--t2); padding: 0 8px 6px; }
+.sgroup {
+  background: var(--card);
+  border: 0.5px solid var(--bd-subtle);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-bottom: 0.5px solid var(--bd-subtle);
+}
+.srow:last-child { border-bottom: 0; }
+.srow-left { display: flex; align-items: center; gap: 10px; }
+.srow-title { font-size: 13px; font-weight: 500; }
+.srow-sub { font-size: 11.5px; color: var(--t2); }
+
+.pill-seg {
+  display: inline-flex;
+  background: var(--ctl);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+}
+.pill-seg span {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--t2);
+}
+.pill-seg span.on { background: var(--acc); color: var(--onacc); font-weight: 600; }
+
+.toggle {
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--ctl);
+  position: relative;
+  flex: none;
+}
+.toggle.on { background: var(--acc); }
+.toggle i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.toggle.on i { left: 18px; }
+
+/* ---------- ÉCRAN 7 : FENÊTRE À PROPOS (356 px, modèle AboutWindow.swift) ---------- */
+.about-win {
+  width: 356px;
+  background: var(--bg);
+  color: var(--t);
+  border-radius: 12px;
+  box-shadow: var(--sh);
+  overflow: hidden;
+  border: 0.5px solid var(--bd);
+}
+.about-bar {
+  height: 30px;
+  background: var(--panel);
+  border-bottom: 0.5px solid var(--bd);
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+}
+.about-close { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; }
+.about-body {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.about-name { font-size: 17px; font-weight: 700; margin-top: 2px; }
+.about-name .m { color: var(--brand-m); }
+.about-ver { font-size: 12px; color: var(--t2); margin-top: -6px; }
+.about-desc { font-size: 12px; line-height: 1.45; margin-top: 6px; }
+.about-authors { font-size: 12px; font-weight: 700; }
+.about-lic { font-size: 12px; }
+.about-muted { font-size: 12px; color: var(--t2); line-height: 1.45; }
+.about-support { font-size: 12px; text-decoration: underline; cursor: pointer; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="brand-m">m</span>DOSBOX — Maquettes détaillées (Flat Round)</h1>
+  <span class="sub">7 écrans complets · fidèles à 100 % à la future application SwiftUI/AppKit · Sombre pastel &amp; Clair sable</span>
+</div>
+
+<div class="controls-bar">
+  <nav class="screen-tabs" id="screenTabs">
+    <button data-s="1" class="on">1. Bibliothèque</button>
+    <button data-s="2">2. Premier lancement</button>
+    <button data-s="3">3. Ajouter un jeu</button>
+    <button data-s="4">4. Éditeur .conf &amp; journal</button>
+    <button data-s="5">5. Captures &amp; sauvegardes</button>
+    <button data-s="6">6. Réglages</button>
+    <button data-s="7">7. À propos</button>
+  </nav>
+
+  <span class="seg-ctrl" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair (sable)</button>
+  </span>
+</div>
+
+<div class="stage">
+  <div class="app-host" id="appHost" data-th="sombre">
+
+    <!-- ====================================================================
+         ÉCRAN 1 : BIBLIOTHÈQUE & FICHE JEU
+         ==================================================================== -->
+    <section class="screen active" data-screen="1">
+      <div class="win">
+        <header class="titlebar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>DOSBOX</div>
+          <div class="engine-status">
+            <span class="dot"></span>
+            <span>DOSBox Staging 0.82.0 · Embarqué (Apple Silicon)</span>
+          </div>
+          <div class="bar-actions">
+            <button class="btn" type="button">
+              <svg viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              Invite C:\&gt;
+            </button>
+            <button class="btn" type="button" onclick="showScreen('3')">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Ajouter un jeu
+            </button>
+            <button class="btn icon-only" type="button" title="Réglages" onclick="showScreen('6')">
+              <svg viewBox="0 0 24 24"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="workspace">
+          <aside class="side">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+              <input type="text" placeholder="Rechercher un jeu…">
+            </div>
+
+            <div class="filter-grid">
+              <button class="filter-pill on" type="button"><span>Tous</span><span class="cnt">6</span></button>
+              <button class="filter-pill" type="button"><span>Favoris</span><span class="cnt">3</span></button>
+              <button class="filter-pill" type="button"><span>Récents</span><span class="cnt">4</span></button>
+              <button class="filter-pill" type="button"><span>MT-32</span><span class="cnt">3</span></button>
+            </div>
+
+            <div class="section-head"><span>Bibliothèque</span><span>6 jeux</span></div>
+
+            <div class="game-list">
+              <button class="game-row sel" type="button">
+                <span class="game-ico c-coral">D2</span>
+                <span class="game-meta"><span class="game-title">DOOM II: Hell on Earth</span><span class="game-sub">1994 · FPS</span></span>
+                <span class="game-tag">SC-55</span>
+              </button>
+              <button class="game-row" type="button">
+                <span class="game-ico c-cyan">MI</span>
+                <span class="game-meta"><span class="game-title">Monkey Island 2</span><span class="game-sub">1991 · Aventure</span></span>
+                <span class="game-tag">MT-32</span>
+              </button>
+              <button class="game-row" type="button">
+                <span class="game-ico c-peach">DU</span>
+                <span class="game-meta"><span class="game-title">Dune II: Battle for Arrakis</span><span class="game-sub">1992 · Stratégie</span></span>
+                <span class="game-tag">MT-32</span>
+              </button>
+              <button class="game-row" type="button">
+                <span class="game-ico c-lav">PP</span>
+                <span class="game-meta"><span class="game-title">Prince of Persia</span><span class="game-sub">1990 · Plateforme</span></span>
+                <span class="game-tag">AdLib</span>
+              </button>
+              <button class="game-row" type="button">
+                <span class="game-ico c-lilac">U7</span>
+                <span class="game-meta"><span class="game-title">Ultima VII: The Black Gate</span><span class="game-sub">1992 · RPG</span></span>
+                <span class="game-tag">MT-32</span>
+              </button>
+              <button class="game-row" type="button">
+                <span class="game-ico c-mint">TH</span>
+                <span class="game-meta"><span class="game-title">Theme Hospital</span><span class="game-sub">1997 · Gestion</span></span>
+                <span class="game-tag">SC-55</span>
+              </button>
+            </div>
+
+            <div class="side-summary">
+              <strong>Moteur prêt</strong>
+              <span>ROM MT-32 · SoundFont SC-55</span>
+              <button class="btn" type="button">Ouvrir le dossier DOS</button>
+            </div>
+          </aside>
+
+          <main class="main">
+            <section class="hero">
+              <div class="hero-ico c-coral">D2</div>
+              <div class="hero-info">
+                <div class="hero-title-row">
+                  <h2 class="hero-title">DOOM II: Hell on Earth</h2>
+                  <span class="pill lav">FPS · 1994</span>
+                  <span class="pill ok">12 h 40</span>
+                </div>
+                <div class="hero-sub">
+                  <span>id Software</span>
+                  <span>·</span>
+                  <span class="mono">~/DOS/DOOM2</span>
+                  <span>·</span>
+                  <span>Dernier lancement : hier</span>
+                </div>
+              </div>
+              <div class="hero-actions">
+                <button class="btn lg pri" type="button">
+                  <svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor" stroke="none"/></svg>
+                  Lancer
+                </button>
+                <button class="btn lg" type="button">
+                  <svg viewBox="0 0 24 24"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h0"/><path d="M17.8 6.2 19 5"/><path d="M3 21l9-9"/><path d="M12.2 6.2 11 5"/></svg>
+                  Config Auto
+                </button>
+                <button class="btn lg" type="button" onclick="showScreen('4')">Éditer .conf</button>
+                <button class="btn lg icon-only" type="button" title="Plus d'actions">
+                  <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+                </button>
+              </div>
+            </section>
+
+            <section class="cfg-grid">
+              <article class="cfg-card">
+                <div class="cfg-title-wrap">
+                  <div class="cfg-badge c-cyan"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                  <div><div class="cfg-title">Vidéo &amp; écran CRT</div><div class="cfg-subtitle">Rendu OpenGL et filtres adaptatifs</div></div>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row"><span class="kv-label">Shader GL</span><span class="kv-select">CRT Adaptatif (VGA) ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Ratio d'image</span><span class="kv-select">4:3 authentique ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Affichage</span><span class="kv-val">Fenêtre 1280 × 960 · 60 Hz</span></div>
+                  <div class="kv-row"><span class="kv-label">Synchronisation</span><span class="kv-val">VSync actif · Pixels nets</span></div>
+                </div>
+              </article>
+
+              <article class="cfg-card">
+                <div class="cfg-title-wrap">
+                  <div class="cfg-badge c-lav"><svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+                  <div><div class="cfg-title">Audio &amp; MIDI</div><div class="cfg-subtitle">Cartes son et synthétiseurs intégrés</div></div>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row"><span class="kv-label">Carte son</span><span class="kv-select">Sound Blaster 16 ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Synthé MIDI</span><span class="kv-select">FluidSynth · SC-55 ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Effets &amp; mixage</span><span class="kv-val">Réverbération moyenne</span></div>
+                  <div class="kv-row"><span class="kv-label">Volume principal</span><span class="meter-wrap"><span class="meter"><i style="width:85%"></i></span><span class="kv-val">85 %</span></span></div>
+                </div>
+              </article>
+
+              <article class="cfg-card">
+                <div class="cfg-title-wrap">
+                  <div class="cfg-badge c-peach"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg></div>
+                  <div><div class="cfg-title">Processeur &amp; mémoire</div><div class="cfg-subtitle">Cadence CPU et mémoire étendue</div></div>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row"><span class="kv-label">Cœur d'émulation</span><span class="kv-select">Dynamique · ARM64 ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Architecture</span><span class="kv-select">Pentium 100 MHz ▾</span></div>
+                  <div class="kv-row"><span class="kv-label">Cycles CPU</span><span class="kv-val">Auto (max 100 %)</span></div>
+                  <div class="kv-row"><span class="kv-label">Mémoire RAM</span><span class="kv-val">16 Mo · XMS + EMS</span></div>
+                </div>
+              </article>
+
+              <article class="cfg-card">
+                <div class="cfg-title-wrap">
+                  <div class="cfg-badge c-mint"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+                  <div><div class="cfg-title">Lecteurs &amp; lancement</div><div class="cfg-subtitle">Montages autoexec et exécutable</div></div>
+                </div>
+                <div class="kv-list">
+                  <div class="kv-row"><span class="kv-label">Lecteur C:\</span><span class="mono">~/DOS/DOOM2</span></div>
+                  <div class="kv-row"><span class="kv-label">Lecteur D:\ (CD)</span><span class="mono">Aucun disque</span></div>
+                  <div class="kv-row"><span class="kv-label">Exécutable</span><span class="mono">DOOM2.EXE</span></div>
+                  <div class="kv-row"><span class="kv-label">Arguments</span><span class="mono">-file SIGIL.WAD</span></div>
+                </div>
+              </article>
+            </section>
+
+            <footer class="footbar">
+              <div class="foot-left">
+                <span class="foot-item"><span class="dot"></span>Manette : <b>DualSense USB</b></span>
+                <span class="foot-item">Captures : <b>14 écrans · 2 vidéos</b></span>
+              </div>
+              <div class="foot-right">
+                <button class="btn" type="button">Mapper clavier</button>
+                <button class="btn" type="button" onclick="showScreen('5')">Captures &amp; saves</button>
+                <button class="btn" type="button" onclick="showScreen('4')">Journal</button>
+              </div>
+            </footer>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 2 : PREMIER LANCEMENT (ÉTAT VIDE)
+         ==================================================================== -->
+    <section class="screen" data-screen="2">
+      <div class="win">
+        <header class="titlebar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>DOSBOX</div>
+          <div class="engine-status">
+            <span class="dot"></span>
+            <span>DOSBox Staging 0.82.0 · Embarqué (Apple Silicon)</span>
+          </div>
+          <div class="bar-actions">
+            <button class="btn" type="button">Invite C:\&gt;</button>
+            <button class="btn" type="button">Ajouter un jeu</button>
+            <button class="btn icon-only" type="button"><svg viewBox="0 0 24 24"><line x1="4" y1="8" x2="20" y2="8"/><circle cx="9" cy="8" r="2"/><line x1="4" y1="16" x2="20" y2="16"/><circle cx="15" cy="16" r="2"/></svg></button>
+          </div>
+        </header>
+
+        <div class="workspace">
+          <aside class="side">
+            <div class="empty-side-box">
+              <strong>Bibliothèque vide</strong>
+              <span>Vos jeux DOS et leurs profils DOSBox Staging apparaîtront ici.</span>
+            </div>
+            <div class="side-summary">
+              <strong>Moteur embarqué prêt</strong>
+              <span>DOSBox Staging 0.82.0 · ARM64</span>
+              <button class="btn" type="button">Configurer les ROMs</button>
+            </div>
+          </aside>
+
+          <main class="main">
+            <div class="welcome-wrap">
+              <div class="app-icon-lg">
+                <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><polyline points="7 9 10 11 7 13"/><line x1="12" y1="13" x2="17" y2="13"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+              </div>
+              <div class="welcome-title"><span class="m">m</span>DOSBOX</div>
+              <p class="welcome-desc">Ajoutez un dossier de jeu, une archive .ZIP ou une image disque .ISO pour créer un profil DOSBox Staging prêt à lancer avec CRT adaptatif et MIDI.</p>
+              <div class="welcome-cta">
+                <button class="btn lg pri" type="button" onclick="showScreen('3')">+ Ajouter un premier jeu</button>
+                <button class="btn lg" type="button">Ouvrir l'invite C:\&gt;</button>
+              </div>
+              <div class="welcome-label">Importer en un clic</div>
+              <div class="import-grid">
+                <div class="import-tile">
+                  <div class="import-ico c-cyan"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+                  <strong>Dossier DOS</strong>
+                  <span>Monté sur C:\</span>
+                </div>
+                <div class="import-tile">
+                  <div class="import-ico c-peach"><svg viewBox="0 0 24 24"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg></div>
+                  <strong>Archive .ZIP</strong>
+                  <span>Extraction auto</span>
+                </div>
+                <div class="import-tile">
+                  <div class="import-ico c-lav"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg></div>
+                  <strong>CD .ISO / .CUE</strong>
+                  <span>Monté sur D:\</span>
+                </div>
+                <div class="import-tile">
+                  <div class="import-ico c-mint"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg></div>
+                  <strong>Dossier GOG</strong>
+                  <span>Import .conf auto</span>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 3 : FEUILLE « AJOUTER UN JEU »
+         ==================================================================== -->
+    <section class="screen" data-screen="3">
+      <div class="win">
+        <header class="titlebar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>DOSBOX</div>
+          <div class="engine-status"><span class="dot"></span><span>DOSBox Staging 0.82.0</span></div>
+        </header>
+        <div class="workspace" style="opacity:.45">
+          <aside class="side"></aside>
+          <main class="main"></main>
+        </div>
+
+        <div class="scrim">
+          <div class="sheet">
+            <div class="sheet-head">
+              <h2>Ajouter un jeu DOS</h2>
+              <p>Choisissez un dossier ou une archive. Aucun fichier d'origine n'est modifié.</p>
+            </div>
+
+            <div class="dropzone">
+              <div class="drop-left">
+                <div class="drop-ico c-cyan"><svg viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
+                <div>
+                  <div class="drop-title">~/DOS/MONKEY2</div>
+                  <div class="drop-sub">3 exécutables détectés : MONKEY2.EXE, SETUP.EXE, SOUND.BAT</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex:none">
+                <button class="btn md pri" type="button">Config Auto</button>
+                <button class="btn md" type="button">Changer…</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label>Nom du jeu</label>
+                <div class="input-pill"><span>Monkey Island 2: LeChuck's Revenge</span></div>
+              </div>
+              <div class="field">
+                <label>Exécutable de lancement</label>
+                <div class="input-pill"><span class="mono">MONKEY2.EXE</span><span>▾</span></div>
+              </div>
+              <div class="field">
+                <label>Préréglage matériel</label>
+                <div class="input-pill"><span>VGA + Roland MT-32 (386 DX)</span><span>▾</span></div>
+              </div>
+              <div class="field">
+                <label>Genre &amp; année</label>
+                <div class="input-pill"><span>Aventure · 1991</span><span>▾</span></div>
+              </div>
+              <div class="field">
+                <label>Image CD-ROM D:\ (facultatif)</label>
+                <div class="input-pill"><span style="color:var(--t2)">Aucun fichier .ISO ou .CUE</span><span style="color:var(--acc-text);font-weight:600">Choisir…</span></div>
+              </div>
+              <div class="field">
+                <label>Couleur de la tuile</label>
+                <div class="swatch-row">
+                  <span class="swatch c-coral"></span>
+                  <span class="swatch c-cyan">✓</span>
+                  <span class="swatch c-peach"></span>
+                  <span class="swatch c-lav"></span>
+                  <span class="swatch c-lilac"></span>
+                  <span class="swatch c-mint"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-foot">
+              <span class="sheet-hint">Un fichier .conf isolé est créé pour ce jeu.</span>
+              <div class="sheet-btns">
+                <button class="btn lg" type="button" onclick="showScreen('1')">Annuler</button>
+                <button class="btn lg pri" type="button" onclick="showScreen('1')">Ajouter à la bibliothèque</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 4 : ÉDITEUR .CONF & JOURNAL EN DIRECT
+         ==================================================================== -->
+    <section class="screen" data-screen="4">
+      <div class="win">
+        <header class="titlebar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>DOSBOX</div>
+          <div class="engine-status"><span class="dot"></span><span>Profil DOOM II · doom2.conf</span></div>
+          <div class="bar-actions">
+            <button class="btn" type="button" onclick="showScreen('1')">← Retour à la fiche</button>
+            <button class="btn" type="button">Réinitialiser</button>
+            <button class="btn pri" type="button">Enregistrer</button>
+          </div>
+        </header>
+
+        <div class="workspace" style="grid-template-columns:1fr">
+          <main class="main">
+            <div class="conf-layout">
+              <div class="conf-nav">
+                <div class="section-head" style="padding:4px 8px 6px">Sections .conf</div>
+                <div class="conf-nav-item on"><span>[render]</span><span>4</span></div>
+                <div class="conf-nav-item"><span>[cpu]</span><span>4</span></div>
+                <div class="conf-nav-item"><span>[mixer]</span><span>5</span></div>
+                <div class="conf-nav-item"><span>[midi]</span><span>3</span></div>
+                <div class="conf-nav-item"><span>[sblaster]</span><span>4</span></div>
+                <div class="conf-nav-item"><span>[joystick]</span><span>2</span></div>
+                <div class="conf-nav-item"><span>[autoexec]</span><span>5</span></div>
+              </div>
+
+              <div class="conf-right">
+                <pre class="code-pane"><span class="c-com"># Généré par mDOSBOX pour DOOM II: Hell on Earth</span>
+<span class="c-sec">[render]</span>
+<span class="c-key">glshader</span>           = <span class="c-val">crt-auto</span>
+<span class="c-key">aspect</span>             = <span class="c-val">true</span>
+<span class="c-key">integer_scaling</span>    = <span class="c-val">auto</span>
+<span class="c-key">viewport</span>           = <span class="c-val">fit</span>
+
+<span class="c-sec">[cpu]</span>
+<span class="c-key">core</span>               = <span class="c-val">dynamic</span>
+<span class="c-key">cputype</span>            = <span class="c-val">pentium_mmx</span>
+<span class="c-key">cpu_cycles</span>         = <span class="c-val">max</span>
+
+<span class="c-sec">[midi]</span>
+<span class="c-key">mididevice</span>         = <span class="c-val">fluidsynth</span>
+<span class="c-key">soundfont</span>          = <span class="c-val">~/Library/Application Support/mDOSBOX/soundfonts/SC-55.sf2</span>
+
+<span class="c-sec">[autoexec]</span>
+<span class="c-val">mount c "~/DOS/DOOM2"</span>
+<span class="c-val">c:</span>
+<span class="c-val">DOOM2.EXE -file SIGIL.WAD</span></pre>
+
+                <div class="log-pane">
+                  <div class="log-head">
+                    <span>Journal DOSBox Staging (dernier lancement)</span>
+                    <div style="display:flex;gap:6px">
+                      <button class="btn" type="button">Copier</button>
+                      <button class="btn" type="button">Effacer</button>
+                    </div>
+                  </div>
+                  <div class="log-lines">
+                    <div class="hi">2026-12-10 21:42:08 | DOSBox Staging 0.82.0 (arm64 macOS)</div>
+                    <div>2026-12-10 21:42:08 | OPENGL: Shader actif « crt/vga-1080p.glsl » · 1280×960</div>
+                    <div class="ok">2026-12-10 21:42:08 | FLUIDSYNTH: SoundFont SC-55.sf2 chargé (48 kHz)</div>
+                    <div class="ok">2026-12-10 21:42:08 | MOUNT: Lecteur C monté sur ~/DOS/DOOM2</div>
+                    <div>2026-12-10 21:42:09 | EXEC: DOOM2.EXE -file SIGIL.WAD (code de sortie 0)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 5 : CAPTURES & SAUVEGARDES
+         ==================================================================== -->
+    <section class="screen" data-screen="5">
+      <div class="win">
+        <header class="titlebar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="brand"><span class="m">m</span>DOSBOX</div>
+          <div class="engine-status"><span class="dot"></span><span>Captures &amp; sauvegardes · DOOM II</span></div>
+          <div class="bar-actions">
+            <button class="btn" type="button" onclick="showScreen('1')">← Retour à la fiche</button>
+            <button class="btn" type="button">Ouvrir dans le Finder</button>
+            <button class="btn pri" type="button">+ Instantané de sauvegarde</button>
+          </div>
+        </header>
+
+        <div class="workspace" style="grid-template-columns:1fr">
+          <main class="main">
+            <div class="media-top">
+              <div>
+                <strong>Captures d'écran et vidéos</strong>
+                <span style="color:var(--t2);margin-left:10px;font-size:12px">Raccourcis en jeu : Ctrl+F5 (capture) · Ctrl+Alt+F5 (vidéo)</span>
+              </div>
+              <span class="pill ok">14 écrans · 2 vidéos</span>
+            </div>
+
+            <div class="media-grid">
+              <div class="shot-card">
+                <div class="shot-thumb"><div class="shot-scanlines"></div><span>MAP01 · Entryway (320×200)</span><span class="shot-badge">PNG</span></div>
+                <div class="shot-meta"><div><strong>doom2_014.png</strong><small>Hier · 21:54</small></div><button class="btn" type="button">Ouvrir</button></div>
+              </div>
+              <div class="shot-card">
+                <div class="shot-thumb"><div class="shot-scanlines"></div><span>MAP07 · Dead Simple</span><span class="shot-badge">PNG</span></div>
+                <div class="shot-meta"><div><strong>doom2_013.png</strong><small>Hier · 21:38</small></div><button class="btn" type="button">Ouvrir</button></div>
+              </div>
+              <div class="shot-card">
+                <div class="shot-thumb"><div class="shot-scanlines"></div><span>Extrait vidéo · 00:42</span><span class="shot-badge">MP4</span></div>
+                <div class="shot-meta"><div><strong>doom2_clip_02.mp4</strong><small>Il y a 3 jours · 18 Mo</small></div><button class="btn" type="button">Lire</button></div>
+              </div>
+            </div>
+
+            <div class="saves-panel">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div><strong>Instantanés des sauvegardes</strong><span style="color:var(--t2);margin-left:8px;font-size:12px">Archives .ZIP des fichiers DOOMSAV*.DSG</span></div>
+                <span class="mono">~/Library/Application Support/mDOSBOX/backups/doom2</span>
+              </div>
+              <div class="save-row">
+                <div><strong>Avant MAP15 (Ultra-Violence)</strong><span>Hier à 22:01 · 42 Ko</span></div>
+                <div style="display:flex;gap:6px"><button class="btn" type="button">Restaurer</button><button class="btn danger" type="button">Supprimer</button></div>
+              </div>
+              <div class="save-row">
+                <div><strong>Début campagne SIGIL</strong><span>Samedi à 16:18 · 38 Ko</span></div>
+                <div style="display:flex;gap:6px"><button class="btn" type="button">Restaurer</button><button class="btn danger" type="button">Supprimer</button></div>
+              </div>
+              <div class="save-row">
+                <div><strong>Sauvegarde initiale</strong><span>02/12/2026 · 14 Ko</span></div>
+                <div style="display:flex;gap:6px"><button class="btn" type="button">Restaurer</button><button class="btn danger" type="button">Supprimer</button></div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 6 : FENÊTRE RÉGLAGES (4 ONGLETS INTERACTIFS)
+         ==================================================================== -->
+    <section class="screen" data-screen="6">
+      <div class="settings-win">
+        <div class="settings-bar">
+          <div class="lights"><i></i><i></i><i></i></div>
+          <div class="settings-tabs" id="settingsTabs">
+            <button class="stab on" data-st="gen" type="button">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9"/></svg>
+              Général
+            </button>
+            <button class="stab" data-st="eng" type="button">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+              Moteur
+            </button>
+            <button class="stab" data-st="aud" type="button">
+              <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              Audio &amp; ROMs
+            </button>
+            <button class="stab" data-st="upd" type="button">
+              <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Mises à jour
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-body">
+          <!-- Onglet Général -->
+          <div class="spane on" data-sp="gen">
+            <div>
+              <div class="sgroup-title">Apparence</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div class="srow-title">Thème</div>
+                  <div class="pill-seg"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div>
+                </div>
+                <div class="srow">
+                  <div class="srow-title">Arrondis des cartes</div>
+                  <div class="pill-seg"><span>Doux</span><span class="on">Rond</span><span>Très rond</span></div>
+                </div>
+                <div class="srow">
+                  <div class="srow-title">Langue</div>
+                  <span class="kv-select">Système (Français) ▾</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="sgroup-title">Bibliothèque</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div><div class="srow-title">Dossier DOS par défaut</div><div class="srow-sub mono">~/DOS</div></div>
+                  <button class="btn md" type="button">Choisir…</button>
+                </div>
+                <div class="srow">
+                  <div><div class="srow-title">Masquer mDOSBOX pendant le jeu</div><div class="srow-sub">Réaffiche la fenêtre dès la fermeture de DOSBox</div></div>
+                  <div class="toggle on"><i></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Moteur -->
+          <div class="spane" data-sp="eng">
+            <div>
+              <div class="sgroup-title">Moteur DOSBox Staging</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div class="srow-title">Source du binaire</div>
+                  <div class="pill-seg"><span class="on">Embarqué</span><span>Externe</span></div>
+                </div>
+                <div class="srow">
+                  <div><div class="srow-title">Version embarquée</div><div class="srow-sub">DOSBox Staging 0.82.0 · Apple Silicon (ARM64)</div></div>
+                  <span class="pill ok">Vérifié</span>
+                </div>
+                <div class="srow">
+                  <div><div class="srow-title">Binaire externe (optionnel)</div><div class="srow-sub mono">/opt/homebrew/bin/dosbox</div></div>
+                  <button class="btn md" type="button">Choisir…</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="sgroup-title">Valeurs par défaut des nouveaux jeux</div>
+              <div class="sgroup">
+                <div class="srow"><div class="srow-title">Shader GL par défaut</div><span class="kv-select">CRT Adaptatif (VGA) ▾</span></div>
+                <div class="srow"><div class="srow-title">Démarrer en plein écran</div><div class="toggle"><i></i></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Audio & ROMs -->
+          <div class="spane" data-sp="aud">
+            <div>
+              <div class="sgroup-title">ROMs Roland MT-32 / CM-32L</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div><div class="srow-title">MT32_CONTROL.ROM &amp; MT32_PCM.ROM</div><div class="srow-sub mono">~/Library/Application Support/mDOSBOX/mt32-roms</div></div>
+                  <span class="pill ok">Installées</span>
+                </div>
+                <div class="srow">
+                  <div><div class="srow-title">Importer des fichiers ROM</div><div class="srow-sub">Copie locale sans modifier vos originaux</div></div>
+                  <button class="btn md" type="button">Importer…</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="sgroup-title">SoundFonts FluidSynth (.SF2)</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div><div class="srow-title">SoundFont par défaut</div><div class="srow-sub">SC-55.sf2 (34 Mo)</div></div>
+                  <span class="kv-select">SC-55.sf2 ▾</span>
+                </div>
+                <div class="srow">
+                  <div class="srow-title">Ajouter un SoundFont .SF2</div>
+                  <button class="btn md" type="button">Importer .SF2…</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Onglet Mises à jour -->
+          <div class="spane" data-sp="upd">
+            <div>
+              <div class="sgroup-title">Mises à jour de mDOSBOX</div>
+              <div class="sgroup">
+                <div class="srow">
+                  <div><div class="srow-title">Installer automatiquement</div><div class="srow-sub">Recherche quotidienne via GitHub Releases (jamais en jeu)</div></div>
+                  <div class="toggle on"><i></i></div>
+                </div>
+                <div class="srow">
+                  <div><div class="srow-title">Version actuelle : 1.0.0 (1)</div><div class="srow-sub">Votre application est à jour.</div></div>
+                  <button class="btn md pri" type="button">Rechercher</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ÉCRAN 7 : FENÊTRE À PROPOS
+         ==================================================================== -->
+    <section class="screen" data-screen="7">
+      <div class="about-win">
+        <div class="about-bar"><span class="about-close"></span></div>
+        <div class="about-body">
+          <div class="app-icon-lg" style="width:84px;height:84px;border-radius:19px">
+            <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><polyline points="7 9 10 11 7 13"/><line x1="12" y1="13" x2="17" y2="13"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+          </div>
+          <div class="about-name"><span class="m">m</span>DOSBOX</div>
+          <div class="about-ver">Version 1.0.0 (1)</div>
+          <div class="about-desc">Interface macOS pour organiser, configurer et lancer vos jeux DOS avec DOSBox Staging.</div>
+          <div class="about-authors">Starbudweiser &amp; Antigravity (Google DeepMind)</div>
+          <div class="about-lic">Licence MIT. © 2026 Starbudweiser.</div>
+          <div class="about-muted">Fourni en l'état, sans garantie.</div>
+          <div class="about-muted">Basé sur DOSBox Staging, sans lien avec ses auteurs. Fait partie du DESKTOP MAC TOOLKIT.</div>
+          <div class="about-support">♥ Soutenir le projet</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+const host = document.getElementById('appHost');
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === String(id)));
+  document.querySelectorAll('#screenTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === String(id)));
+}
+document.querySelectorAll('#screenTabs button').forEach(b => b.onclick = () => showScreen(b.dataset.s));
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+  host.dataset.th = b.dataset.th;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+document.querySelectorAll('#settingsTabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#settingsTabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.spane').forEach(p => p.classList.toggle('on', p.dataset.sp === b.dataset.st));
+});
+const params = new URLSearchParams(location.search);
+if (params.get('s')) showScreen(params.get('s'));
+if (params.get('th')) {
+  host.dataset.th = params.get('th');
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x.dataset.th === params.get('th')));
+}
+</script>
+</body>
+</html>

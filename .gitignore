@@ -1,0 +1,7 @@
+.DS_Store
+.build/
+dist/
+mDOSBOX.app/
+mDOSBOX Dev.app/
+Resources/dosbox-staging/
+*.xcuserstate
