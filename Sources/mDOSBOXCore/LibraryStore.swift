@@ -168,9 +168,16 @@ public final class LibraryStore: ObservableObject {
         let validExts: Set<String> = ["exe", "com", "bat"]
         let ignoredDirs: Set<String> = ["dosbox", "dosbox-0.74", "dosbox-staging", "__macosx", "_commonredist", "redist", "directx"]
         let secondaryNames: Set<String> = [
-            "setup.exe", "install.exe", "setsound.exe", "sound.exe", "config.exe",
-            "dos4gw.exe", "dos32a.exe", "uninst.exe", "uninstall.exe", "readme.bat",
-            "dm.exe", "sersetup.exe", "ipxsetup.exe", "dwango.exe", "unins000.exe"
+            "setup.exe", "setup.bat", "install.exe", "install.com", "install.bat",
+            "setsound.exe", "sndsetup.exe", "sound.exe", "config.exe", "options.exe",
+            "dos4gw.exe", "dos32a.exe", "uninst.exe", "uninstall.exe", "unins000.exe",
+            "readme.bat", "lisezmoi.bat", "walkthru.bat", "sqcheck.bat",
+            "dm.exe", "sersetup.exe", "ipxsetup.exe", "dwango.exe", "dwango.bat",
+            "commit.exe", "setmain.exe", "tl.exe", "style.exe", "gravutil.exe",
+            "allboot.exe", "bootmkr.exe", "cdplay.exe", "setmuse.exe", "imuse.exe",
+            "helpme.exe", "dmod.exe", "eregcard.exe", "pcxview.exe", "vlist.exe",
+            "dn2help.exe", "dn2hint.exe", "auddcomp.exe", "dcompaud.exe",
+            "icreds.exe", "outro.exe", "visbios.com"
         ]
 
         var found: [ScannedExecutable] = []

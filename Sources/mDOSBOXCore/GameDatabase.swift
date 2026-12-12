@@ -184,7 +184,7 @@ public final class GameDatabase {
             if game.arguments.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !entry.recommendedArgs.isEmpty {
                 game.arguments = entry.recommendedArgs
             }
-            if game.executable.isEmpty, let matchedExe = findMatchingExecutable(in: game.folderPath, preferred: entry.executables) {
+            if let matchedExe = findMatchingExecutable(in: game.folderPath, preferred: entry.executables) {
                 game.executable = matchedExe
             }
             game.matchedDatabaseID = entry.id
