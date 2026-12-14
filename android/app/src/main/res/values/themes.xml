@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MDosbox" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#131316</item>
+        <item name="android:statusBarColor">#131316</item>
+        <item name="android:navigationBarColor">#131316</item>
+    </style>
+
+    <style name="Theme.MDosbox.Fullscreen" parent="Theme.MDosbox">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

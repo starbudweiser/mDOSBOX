@@ -1,0 +1,346 @@
+package fr.stephan.mdosbox.ui
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.stephan.mdosbox.core.AppSettings
+import fr.stephan.mdosbox.core.AppThemeMode
+import fr.stephan.mdosbox.core.Localization
+import fr.stephan.mdosbox.theme.LocalFlatPalette
+
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    hasMt32Roms: Boolean,
+    soundfontCount: Int,
+    onUpdateSettings: (AppSettings) -> Unit,
+    onBack: () -> Unit
+) {
+    val p = LocalFlatPalette.current
+    val ctx = LocalContext.current
+    val cfg = LocalConfiguration.current
+    val isLandscape = cfg.screenWidthDp >= 700 && cfg.screenWidthDp > cfg.screenHeightDp
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(p.bg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            FlatActionButton(text = Localization.androidString("and.backLibrary"), onClick = onBack)
+            BrandTitle(16)
+            Text(
+                "· ${Localization.t("settings.title")}",
+                color = p.textMuted,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (isLandscape) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    AppearanceAndLibraryCard(
+                        modifier = Modifier.weight(1f),
+                        settings = settings,
+                        onUpdateSettings = onUpdateSettings
+                    )
+                    StylusAndAudioCard(
+                        modifier = Modifier.weight(1f),
+                        settings = settings,
+                        hasMt32Roms = hasMt32Roms,
+                        soundfontCount = soundfontCount,
+                        onUpdateSettings = onUpdateSettings
+                    )
+                }
+            } else {
+                AppearanceAndLibraryCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    settings = settings,
+                    onUpdateSettings = onUpdateSettings
+                )
+                StylusAndAudioCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    settings = settings,
+                    hasMt32Roms = hasMt32Roms,
+                    soundfontCount = soundfontCount,
+                    onUpdateSettings = onUpdateSettings
+                )
+            }
+        }
+
+        // Pied À propos & lien Soutenir (règle Socle)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(p.card)
+                .border(0.5.dp, p.borderSubtle, RoundedCornerShape(12.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "mDOSBOX Android 1.0.0 · ${Localization.t("about.authors")} · ${Localization.t("about.license")}",
+                color = p.textMuted,
+                fontSize = 11.5.sp,
+                modifier = Modifier.weight(1f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "♥ ${Localization.t("about.support")}",
+                color = p.text,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                textDecoration = TextDecoration.Underline,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.clickable {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/sponsors/starbudweiser")))
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppearanceAndLibraryCard(
+    modifier: Modifier,
+    settings: AppSettings,
+    onUpdateSettings: (AppSettings) -> Unit
+) {
+    val p = LocalFlatPalette.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(p.card)
+            .border(0.5.dp, p.borderSubtle, RoundedCornerShape(12.dp))
+    ) {
+        SettingsCycleRow(
+            title = Localization.t("settings.theme"),
+            subtitle = "${Localization.t("settings.theme.dark")} / ${Localization.t("settings.theme.light")} / ${Localization.t("settings.theme.auto")}",
+            value = when (settings.theme) {
+                AppThemeMode.DARK -> Localization.t("settings.theme.dark")
+                AppThemeMode.LIGHT -> Localization.t("settings.theme.light")
+                AppThemeMode.AUTO -> Localization.t("settings.theme.auto")
+            },
+            onClick = {
+                val vals = AppThemeMode.entries
+                val next = vals[(vals.indexOf(settings.theme) + 1) % vals.size]
+                onUpdateSettings(settings.copy(theme = next))
+            }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        SettingsCycleRow(
+            title = Localization.t("settings.language"),
+            subtitle = "FR · EN · ES · IT",
+            value = when (settings.languageCode) {
+                "fr" -> "Français"
+                "en" -> "English"
+                "es" -> "Español"
+                "it" -> "Italiano"
+                else -> Localization.t("settings.language.system")
+            },
+            onClick = {
+                val langs = listOf("system", "fr", "en", "es", "it")
+                val next = langs[(langs.indexOf(settings.languageCode).coerceAtLeast(0) + 1) % langs.size]
+                Localization.setLanguagePreference(next)
+                onUpdateSettings(settings.copy(languageCode = next))
+            }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        SettingsToggleRow(
+            title = Localization.androidString("and.settings.autoscan"),
+            subtitle = Localization.androidString("and.settings.autoscanSub"),
+            checked = settings.autoScanDosFolder,
+            onChecked = { onUpdateSettings(settings.copy(autoScanDosFolder = it)) }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(Localization.androidString("and.dosFolder"), color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                settings.dosRootPath,
+                color = p.accentText,
+                fontSize = 11.5.sp,
+                fontFamily = FontFamily.Monospace,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun StylusAndAudioCard(
+    modifier: Modifier,
+    settings: AppSettings,
+    hasMt32Roms: Boolean,
+    soundfontCount: Int,
+    onUpdateSettings: (AppSettings) -> Unit
+) {
+    val p = LocalFlatPalette.current
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(p.card)
+            .border(0.5.dp, p.borderSubtle, RoundedCornerShape(12.dp))
+    ) {
+        SettingsToggleRow(
+            title = Localization.androidString("and.settings.stylus"),
+            subtitle = Localization.androidString("and.settings.stylusSub"),
+            checked = settings.stylusHoverEnabled,
+            onChecked = { onUpdateSettings(settings.copy(stylusHoverEnabled = it)) }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        SettingsToggleRow(
+            title = Localization.androidString("and.settings.stylusBtn"),
+            subtitle = Localization.androidString("and.settings.stylusBtnSub"),
+            checked = settings.stylusButtonRightClick,
+            onChecked = { onUpdateSettings(settings.copy(stylusButtonRightClick = it)) }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(Localization.t("settings.audio.roms"), color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "MT32_CONTROL.ROM / MT32_PCM.ROM",
+                    color = p.textMuted,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = if (hasMt32Roms) Localization.t("settings.engine.verified") else Localization.t("settings.audio.romsMissing"),
+                color = if (hasMt32Roms) p.ok else p.warn,
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(Localization.t("settings.audio.soundfonts"), color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("$soundfontCount .SF2", color = p.textMuted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCycleRow(title: String, subtitle: String, value: String, onClick: () -> Unit) {
+    val p = LocalFlatPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = p.textMuted, fontSize = 11.sp)
+        }
+        Text(
+            "$value ▾",
+            color = p.text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(p.ctl)
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+        )
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean, onChecked: (Boolean) -> Unit) {
+    val p = LocalFlatPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = p.textMuted, fontSize = 11.sp)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChecked,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = androidx.compose.ui.graphics.Color.White,
+                checkedTrackColor = p.accent
+            )
+        )
+    }
+}

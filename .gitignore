@@ -6,3 +6,10 @@ mDOSBOX.app/
 mDOSBOX Dev.app/
 Resources/dosbox-staging/
 *.xcuserstate
+android/.gradle/
+android/.idea/
+android/local.properties
+android/build/
+android/app/build/
+android/app/.cxx/
+android/app/src/main/jniLibs/

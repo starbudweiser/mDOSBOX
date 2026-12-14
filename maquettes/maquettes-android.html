@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mDOSBOX Android (Huion Note E) — Maquettes Flat Round</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, system-ui, sans-serif;
+  background: #0b0b0d;
+  color: #f5f5f7;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 44px;
+}
+
+.page-top {
+  padding: 18px 28px 6px;
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.page-top h1 { font-size: 20px; font-weight: 700; }
+.page-top h1 .brand-m { color: #f59e0b; }
+.page-top .sub { color: #98989f; font-size: 13px; }
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 28px 14px;
+  flex-wrap: wrap;
+}
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button {
+  background: #232327; color: #f5f5f7; border: 0;
+  padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer;
+}
+.tabs button:hover { background: #2c2c31; }
+.tabs button.on { background: #84c2ff; color: #062847; font-weight: 600; }
+
+.seg {
+  display: inline-flex; background: #232327; border-radius: 999px; padding: 3px; gap: 2px;
+}
+.seg button {
+  border: 0; background: transparent; color: #f5f5f7; font: inherit; font-size: 12px;
+  padding: 4px 12px; border-radius: 999px; cursor: pointer;
+}
+.seg button.on { background: #38383e; font-weight: 600; }
+
+.stage { padding: 4px 28px; }
+
+/* Thèmes Socle Flat Round */
+.host[data-th="sombre"] {
+  --bg: #131316;
+  --main: #1c1c1f;
+  --panel: #232327;
+  --card: #232327;
+  --card-alt: #1c1c1f;
+  --field: #2c2c31;
+  --ctl: #2c2c31;
+  --sel: #35353a;
+  --bd: rgba(255,255,255,.09);
+  --bd-s: rgba(255,255,255,.07);
+  --t: #f5f5f7;
+  --t2: #98989f;
+  --brand-m: #f59e0b;
+  --acc: #84c2ff;
+  --onacc: #062847;
+  --acc-text: #84c2ff;
+  --ok: #8ee6ad;
+  --warn: #f9cf87;
+  --code: #0c0c0e;
+}
+.host[data-th="clair"] {
+  --bg: #ece3d0;
+  --main: #f7f1e3;
+  --panel: #f7f1e3;
+  --card: #f7f1e3;
+  --card-alt: #efe7d3;
+  --field: #e6dcc4;
+  --ctl: #e1d6bd;
+  --sel: #dbcdae;
+  --bd: #d6c9ab;
+  --bd-s: #e3d9c1;
+  --t: #2b2619;
+  --t2: #5c533d;
+  --brand-m: #c25e1a;
+  --acc: #e78a4e;
+  --onacc: #1c180e;
+  --acc-text: #a8501c;
+  --ok: #276038;
+  --warn: #764b06;
+  --code: #efe7d3;
+}
+
+.c-coral { background: #f79d9d; color: #4a1010; }
+.c-cyan  { background: #7dd3e8; color: #092c36; }
+.c-peach { background: #f9cf87; color: #422804; }
+.c-lav   { background: #b8a9ff; color: #20164d; }
+.c-lilac { background: #e2a8f8; color: #381147; }
+.c-mint  { background: #8ee6ad; color: #0e331c; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* Cadre tablette Huion Note E (8,4" 16:10 -> 1920x1200 -> échelle 1:2 = 960x600 paysage, 540x864 portrait) */
+.tablet-bezel {
+  display: inline-block;
+  padding: 16px;
+  border-radius: 26px;
+  background: #1a1a1e;
+  border: 1px solid #303036;
+  box-shadow: 0 28px 64px rgba(0,0,0,.55);
+}
+.tablet-land {
+  width: 960px;
+  height: 600px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--t);
+  display: grid;
+  grid-template-rows: 44px 1fr;
+  font-variant-numeric: tabular-nums;
+}
+.tablet-port {
+  width: 540px;
+  height: 864px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--t);
+  display: grid;
+  grid-template-rows: 44px 1fr;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barre haute Android tablette */
+.topbar {
+  height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+}
+.brand { font-weight: 700; font-size: 15px; letter-spacing: 0.02em; }
+.brand .m { color: var(--brand-m); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--t2); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 30px; padding: 0 12px; border: 0; border-radius: 9px;
+  background: var(--ctl); color: var(--t); font: inherit; font-size: 12px; font-weight: 500;
+  white-space: nowrap; cursor: pointer;
+}
+.btn.pri { background: var(--acc); color: var(--onacc); font-weight: 600; }
+.btn.lg { height: 38px; padding: 0 16px; font-size: 13px; font-weight: 600; }
+.btn.sq { width: 30px; padding: 0; }
+
+/* Paysage 2 colonnes */
+.land-body {
+  display: grid;
+  grid-template-columns: 268px 1fr;
+  gap: 8px;
+  padding: 0 8px 8px;
+  min-height: 0;
+}
+.side {
+  background: var(--panel);
+  border: 0.5px solid var(--bd);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.search {
+  height: 34px; padding: 0 12px; border-radius: 999px;
+  background: var(--field); color: var(--t2);
+  display: flex; align-items: center; gap: 8px; font-size: 12.5px;
+}
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fpill {
+  height: 30px; padding: 0 10px; border-radius: 999px; border: 0;
+  background: var(--ctl); color: var(--t); font: inherit; font-size: 12px; font-weight: 500;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.fpill.on { background: var(--acc); color: var(--onacc); font-weight: 600; }
+
+.glist { display: flex; flex-direction: column; gap: 3px; flex: 1; overflow: auto; }
+.grow {
+  display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center;
+  padding: 7px 8px; border-radius: 11px;
+}
+.grow.sel { background: var(--sel); }
+.gico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.gmeta { min-width: 0; }
+.gtitle { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gsub { display: block; font-size: 11px; color: var(--t2); }
+.gtag { font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--ctl); color: var(--acc-text); }
+
+.summary {
+  background: var(--card-alt); border: 0.5px solid var(--bd-s); border-radius: 11px;
+  padding: 10px 12px; text-align: center; display: flex; flex-direction: column; gap: 3px; align-items: center;
+}
+.summary strong { font-size: 12px; }
+.summary span { font-size: 11px; color: var(--t2); }
+
+.main {
+  background: var(--main); border: 0.5px solid var(--bd); border-radius: 12px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0;
+}
+.hero {
+  background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 12px;
+  padding: 12px 14px; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center;
+}
+.hico { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+.htitle { font-size: 16px; font-weight: 700; }
+.hsub { font-size: 11.5px; color: var(--t2); margin-top: 2px; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; color: var(--acc-text); font-size: 11px; }
+
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; flex: 1; }
+.card {
+  background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 12px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.chead { display: flex; align-items: center; gap: 9px; }
+.cbadge { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.ctitle { font-size: 13px; font-weight: 650; }
+.csub { font-size: 11px; color: var(--t2); }
+.kv { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.kv span:first-child { color: var(--t2); }
+.kv-pill { background: var(--ctl); padding: 3px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 500; }
+
+.foot {
+  background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 12px;
+  padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--t2);
+}
+
+/* ÉCRAN 2 : EN JEU SUR HUION NOTE E (CRT 4:3 + Stylet EMR + Clavier DOS compact) */
+.play-shell {
+  width: 960px;
+  height: 600px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #09090b;
+  color: #f5f5f7;
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  position: relative;
+}
+.rail {
+  background: #131316;
+  border-right: 0.5px solid rgba(255,255,255,.08);
+  padding: 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.rail.right { border-right: 0; border-left: 0.5px solid rgba(255,255,255,.08); }
+.rbtn {
+  width: 46px; height: 46px; border-radius: 13px; border: 0;
+  background: #232327; color: #f5f5f7; font-size: 11px; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.rbtn.on { background: #84c2ff; color: #062847; }
+.rbtn.danger { color: #f79d9d; }
+.rbtn small { font-size: 9px; opacity: 0.8; }
+
+.crt-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 10px 14px; gap: 8px;
+}
+.crt-screen {
+  width: 600px; height: 438px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #0d1633 0%, #152852 55%, #1d1a38 100%);
+  border: 1px solid #2b2b34;
+  position: relative;
+  overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; padding: 18px;
+}
+.scanlines {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0px, rgba(0,0,0,.18) 1px, transparent 1px, transparent 3px);
+}
+.crt-hud {
+  display: flex; justify-content: space-between; align-items: center; z-index: 2;
+  font-family: ui-monospace, monospace; font-size: 11px; color: #8ee6ad;
+}
+.crt-scene {
+  z-index: 2; text-align: center;
+  font-family: ui-monospace, monospace;
+}
+.crt-scene h3 { font-size: 20px; color: #f9cf87; letter-spacing: 0.08em; }
+.crt-scene p { font-size: 12px; color: #7dd3e8; margin-top: 6px; }
+.stylus-cursor {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 16px;
+  padding: 5px 12px; border-radius: 999px; background: rgba(19,19,22,.78); border: 1px solid #84c2ff;
+  font-size: 11px; color: #f5f5f7;
+}
+.crt-verbs {
+  z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  background: rgba(0,0,0,.55); padding: 8px; border-radius: 6px;
+  font-family: ui-monospace, monospace; font-size: 11px; color: #8ee6ad; text-align: center;
+}
+
+/* Barre clavier MS-DOS compacte en bas */
+.dos-kb {
+  width: 100%;
+  background: #1c1c1f;
+  border: 0.5px solid rgba(255,255,255,.10);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.kb-row { display: flex; gap: 5px; justify-content: center; }
+.key {
+  height: 30px; min-width: 38px; padding: 0 8px; border-radius: 7px;
+  background: #2c2c31; color: #f5f5f7; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.key.wide { min-width: 64px; }
+.key.space { min-width: 150px; }
+.key.acc { background: #84c2ff; color: #062847; }
+
+/* ÉCRAN 3 : PORTRAIT (MODE CARNET HUION) */
+.port-body {
+  padding: 0 10px 10px;
+  display: flex; flex-direction: column; gap: 10px; min-height: 0;
+}
+.port-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.port-card {
+  background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 13px;
+  padding: 12px 14px; display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+}
+.port-meta strong { display: block; font-size: 14px; }
+.port-meta span { font-size: 11.5px; color: var(--t2); }
+
+/* ÉCRAN 4 : RÉGLAGES ANDROID & STYLET HUION */
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
+.sgroup { background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 12px; overflow: hidden; }
+.srow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; border-bottom: 0.5px solid var(--bd-s); min-height: 46px;
+}
+.srow:last-child { border-bottom: 0; }
+.stitle { font-size: 12.5px; font-weight: 600; }
+.ssub { font-size: 11px; color: var(--t2); }
+.tog { width: 38px; height: 22px; border-radius: 999px; background: var(--acc); position: relative; flex: none; }
+.tog i { position: absolute; top: 2px; left: 18px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.tog.off { background: var(--ctl); }
+.tog.off i { left: 2px; }
+</style>
+</head>
+<body>
+
+<div class="page-top">
+  <h1><span class="brand-m">m</span>DOSBOX Android — Huion Note E (8,4" · 1920×1200)</h1>
+  <span class="sub">Design Socle Flat Round · Android 15 (arm64-v8a) · Stylet EMR PW510 natif</span>
+</div>
+
+<div class="controls-bar">
+  <nav class="tabs" id="tabs">
+    <button data-s="1" class="on">1. Bibliothèque (Paysage)</button>
+    <button data-s="2">2. En jeu + Stylet &amp; Clavier DOS</button>
+    <button data-s="3">3. Mode Carnet (Portrait)</button>
+    <button data-s="4">4. Réglages &amp; Stylet Huion</button>
+  </nav>
+  <span class="seg" id="themeSeg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair (sable)</button>
+  </span>
+</div>
+
+<div class="stage">
+  <div class="host" id="host" data-th="sombre">
+
+    <!-- ÉCRAN 1 : BIBLIOTHÈQUE PAYSAGE -->
+    <section class="screen active" data-screen="1">
+      <div class="tablet-bezel">
+        <div class="tablet-land">
+          <header class="topbar">
+            <div class="brand"><span class="m">m</span>DOSBOX</div>
+            <div class="status"><span class="dot"></span>DOSBox Pure · ARM64 · Stylet PW510 prêt</div>
+            <div class="actions">
+              <button class="btn" type="button">Invite C:\&gt;</button>
+              <button class="btn" type="button">+ Ajouter</button>
+              <button class="btn sq" type="button" onclick="show('4')">⚙</button>
+            </div>
+          </header>
+
+          <div class="land-body">
+            <aside class="side">
+              <div class="search">⌕ Rechercher un jeu…</div>
+              <div class="fgrid">
+                <button class="fpill on" type="button"><span>Tous</span><span>6</span></button>
+                <button class="fpill" type="button"><span>Favoris</span><span>3</span></button>
+                <button class="fpill" type="button"><span>Récents</span><span>4</span></button>
+                <button class="fpill" type="button"><span>MT-32</span><span>3</span></button>
+              </div>
+              <div class="glist">
+                <div class="grow sel"><div class="gico c-cyan">MI</div><div class="gmeta"><span class="gtitle">Monkey Island 2</span><span class="gsub">1991 · Aventure</span></div><span class="gtag">MT-32</span></div>
+                <div class="grow"><div class="gico c-coral">D2</div><div class="gmeta"><span class="gtitle">DOOM II: Hell on Earth</span><span class="gsub">1994 · FPS</span></div><span class="gtag">SC-55</span></div>
+                <div class="grow"><div class="gico c-peach">IJ</div><div class="gmeta"><span class="gtitle">Fate of Atlantis</span><span class="gsub">1992 · Aventure</span></div><span class="gtag">MT-32</span></div>
+                <div class="grow"><div class="gico c-mint">TH</div><div class="gmeta"><span class="gtitle">Theme Hospital</span><span class="gsub">1997 · Gestion</span></div><span class="gtag">SB16</span></div>
+                <div class="grow"><div class="gico c-lav">PP</div><div class="gmeta"><span class="gtitle">Prince of Persia</span><span class="gsub">1990 · Plateforme</span></div><span class="gtag">AdLib</span></div>
+                <div class="grow"><div class="gico c-lilac">BL</div><div class="gmeta"><span class="gtitle">Blood</span><span class="gsub">1997 · FPS</span></div><span class="gtag">SB16</span></div>
+              </div>
+              <div class="summary">
+                <strong>Stockage Huion Note E</strong>
+                <span class="mono">/sdcard/DOS · 6 jeux · 84 Go libres</span>
+              </div>
+            </aside>
+
+            <main class="main">
+              <div class="hero">
+                <div class="hico c-cyan">MI</div>
+                <div>
+                  <div class="htitle">Monkey Island 2: LeChuck's Revenge</div>
+                  <div class="hsub">LucasArts · 1991 · <span class="mono">/sdcard/DOS/MONKEY2</span></div>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn lg pri" type="button" onclick="show('2')">▶ Lancer</button>
+                  <button class="btn lg" type="button">✦ Config Auto</button>
+                  <button class="btn lg" type="button">.conf</button>
+                </div>
+              </div>
+
+              <div class="cgrid">
+                <div class="card">
+                  <div class="chead"><div class="cbadge c-cyan">▣</div><div><div class="ctitle">Vidéo &amp; CRT (GLES3)</div><div class="csub">1920 × 1200 · 60 Hz mat</div></div></div>
+                  <div class="kv"><span>Shader</span><span class="kv-pill">CRT Adaptatif ▾</span></div>
+                  <div class="kv"><span>Format</span><span class="kv-pill">4:3 authentique ▾</span></div>
+                  <div class="kv"><span>Orientation</span><strong>Paysage verrouillé</strong></div>
+                </div>
+
+                <div class="card">
+                  <div class="chead"><div class="cbadge c-lav">♪</div><div><div class="ctitle">Audio &amp; MIDI</div><div class="csub">AAudio faible latence</div></div></div>
+                  <div class="kv"><span>Carte son</span><span class="kv-pill">Sound Blaster Pro 2 ▾</span></div>
+                  <div class="kv"><span>MIDI</span><span class="kv-pill">Roland MT-32 ▾</span></div>
+                  <div class="kv"><span>Volume</span><strong>85 %</strong></div>
+                </div>
+
+                <div class="card">
+                  <div class="chead"><div class="cbadge c-peach">⚙</div><div><div class="ctitle">Processeur &amp; RAM</div><div class="csub">Helio G99 · ARM64</div></div></div>
+                  <div class="kv"><span>Cœur CPU</span><span class="kv-pill">Normal · Précis ▾</span></div>
+                  <div class="kv"><span>Cycles</span><span class="kv-pill">6 000 cycles ▾</span></div>
+                  <div class="kv"><span>Mémoire</span><strong>8 Mo · XMS + EMS</strong></div>
+                </div>
+
+                <div class="card">
+                  <div class="chead"><div class="cbadge c-mint">✎</div><div><div class="ctitle">Stylet Huion &amp; Lancement</div><div class="csub">PW510 EMR · Survol actif</div></div></div>
+                  <div class="kv"><span>Mode entrée</span><span class="kv-pill">Stylet Souris Directe ▾</span></div>
+                  <div class="kv"><span>Exécutable</span><span class="mono">MONKEY2.EXE</span></div>
+                  <div class="kv"><span>Sauvegardes</span><strong>3 instantanés</strong></div>
+                </div>
+              </div>
+
+              <div class="foot">
+                <span><span class="dot" style="display:inline-block;margin-right:6px"></span>Stylet PW510 : survol = curseur · pointe = clic gauche · bouton = clic droit</span>
+                <div style="display:flex;gap:6px">
+                  <button class="btn" type="button">Saves rapides</button>
+                  <button class="btn" type="button">Journal</button>
+                </div>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉCRAN 2 : EN JEU (CRT + STYLET + CLAVIER DOS) -->
+    <section class="screen" data-screen="2">
+      <div class="tablet-bezel">
+        <div class="play-shell">
+          <div class="rail">
+            <button class="rbtn on" type="button">✎<small>Stylet</small></button>
+            <button class="rbtn on" type="button">⌨<small>Clavier</small></button>
+            <button class="rbtn" type="button">✚<small>Pad</small></button>
+            <button class="rbtn" type="button">CRT<small>Shader</small></button>
+          </div>
+
+          <div class="crt-stage">
+            <div class="crt-screen">
+              <div class="scanlines"></div>
+              <div class="crt-hud">
+                <span>MONKEY2.EXE · 320×200 VGA · 60 FPS</span>
+                <span>MT-32 · 6 000 cyc</span>
+              </div>
+              <div class="crt-scene">
+                <h3>MONKEY ISLAND 2</h3>
+                <p>Scabb Island — Woodtick · Pointe du stylet = clic gauche</p>
+                <div class="stylus-cursor">✎ Survol PW510 détecté (x: 168, y: 112)</div>
+              </div>
+              <div class="crt-verbs">
+                <span>Donner</span><span>Ouvrir</span><span>Fermer</span>
+                <span>Prendre</span><span>Regarder</span><span>Parler à</span>
+                <span>Utiliser</span><span>Pousser</span><span>Tirer</span>
+              </div>
+            </div>
+
+            <div class="dos-kb">
+              <div class="kb-row">
+                <span class="key">ESC</span><span class="key">F1</span><span class="key">F5</span><span class="key">F8</span>
+                <span class="key">1</span><span class="key">2</span><span class="key">3</span>
+                <span class="key">O</span><span class="key">N</span>
+                <span class="key">CTRL</span><span class="key">ALT</span><span class="key acc wide">ENTRÉE</span>
+              </div>
+              <div class="kb-row">
+                <span class="key">◀</span><span class="key">▲</span><span class="key">▼</span><span class="key">▶</span>
+                <span class="key space">ESPACE</span>
+                <span class="key wide">AZERTY…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rail right">
+            <button class="rbtn" type="button">💾<small>Save 1</small></button>
+            <button class="rbtn" type="button">↺<small>Load 1</small></button>
+            <button class="rbtn" type="button">⏸<small>Pause</small></button>
+            <button class="rbtn danger" type="button" onclick="show('1')" style="margin-top:auto">✕<small>Quitter</small></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉCRAN 3 : MODE CARNET PORTRAIT -->
+    <section class="screen" data-screen="3">
+      <div class="tablet-bezel">
+        <div class="tablet-port">
+          <header class="topbar">
+            <div class="brand"><span class="m">m</span>DOSBOX</div>
+            <div class="status"><span class="dot"></span>ARM64 · 6 jeux</div>
+            <div class="actions">
+              <button class="btn" type="button">+ Ajouter</button>
+              <button class="btn sq" type="button" onclick="show('4')">⚙</button>
+            </div>
+          </header>
+
+          <div class="port-body">
+            <div class="search">⌕ Rechercher dans /sdcard/DOS…</div>
+            <div class="port-filters">
+              <button class="fpill on" type="button"><span>Tous</span><span>6</span></button>
+              <button class="fpill" type="button"><span>Favoris</span><span>3</span></button>
+              <button class="fpill" type="button"><span>Récents</span><span>4</span></button>
+              <button class="fpill" type="button"><span>MT-32</span><span>3</span></button>
+            </div>
+
+            <div class="port-card">
+              <div class="gico c-cyan" style="width:44px;height:44px">MI</div>
+              <div class="port-meta"><strong>Monkey Island 2</strong><span>1991 · LucasArts · Stylet direct · MT-32</span></div>
+              <button class="btn pri" type="button" onclick="show('2')">▶ Lancer</button>
+            </div>
+            <div class="port-card">
+              <div class="gico c-coral" style="width:44px;height:44px">D2</div>
+              <div class="port-meta"><strong>DOOM II: Hell on Earth</strong><span>1994 · id Software · Pad / Manette · SB16</span></div>
+              <button class="btn pri" type="button">▶ Lancer</button>
+            </div>
+            <div class="port-card">
+              <div class="gico c-peach" style="width:44px;height:44px">IJ</div>
+              <div class="port-meta"><strong>Fate of Atlantis</strong><span>1992 · LucasArts · Stylet direct · MT-32</span></div>
+              <button class="btn pri" type="button">▶ Lancer</button>
+            </div>
+            <div class="port-card">
+              <div class="gico c-mint" style="width:44px;height:44px">TH</div>
+              <div class="port-meta"><strong>Theme Hospital</strong><span>1997 · Bullfrog · Stylet direct · SB16</span></div>
+              <button class="btn pri" type="button">▶ Lancer</button>
+            </div>
+            <div class="port-card">
+              <div class="gico c-lav" style="width:44px;height:44px">PP</div>
+              <div class="port-meta"><strong>Prince of Persia</strong><span>1990 · Brøderbund · Pad tactile · AdLib</span></div>
+              <button class="btn pri" type="button">▶ Lancer</button>
+            </div>
+            <div class="port-card">
+              <div class="gico c-lilac" style="width:44px;height:44px">BL</div>
+              <div class="port-meta"><strong>Blood</strong><span>1997 · Monolith · Manette / Pad · SB16</span></div>
+              <button class="btn pri" type="button">▶ Lancer</button>
+            </div>
+
+            <div class="summary" style="margin-top:auto">
+              <strong>Huion Note E · Stylet PW510 prêt</strong>
+              <span>Transférez vos dossiers ou .ZIP dans /sdcard/DOS via mMTP ou USB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉCRAN 4 : RÉGLAGES & STYLET HUION -->
+    <section class="screen" data-screen="4">
+      <div class="tablet-bezel">
+        <div class="tablet-land">
+          <header class="topbar">
+            <button class="btn" type="button" onclick="show('1')">← Bibliothèque</button>
+            <div class="brand" style="margin-left:4px"><span class="m">m</span>DOSBOX · Réglages</div>
+          </header>
+          <div style="padding:0 12px 12px;display:flex;flex-direction:column;gap:10px">
+            <div class="set-grid">
+              <div class="sgroup">
+                <div class="srow"><div><div class="stitle">Thème</div><div class="ssub">Sombre pastel ou Clair sable</div></div><span class="kv-pill">Sombre ▾</span></div>
+                <div class="srow"><div><div class="stitle">Langue</div><div class="ssub">FR · EN · ES · IT</div></div><span class="kv-pill">Système (Français) ▾</span></div>
+                <div class="srow"><div><div class="stitle">Dossier des jeux DOS</div><div class="ssub mono">/storage/emulated/0/DOS</div></div><button class="btn" type="button">Choisir…</button></div>
+                <div class="srow"><div><div class="stitle">Scanner automatiquement</div><div class="ssub">Dossiers et archives .ZIP dans /sdcard/DOS</div></div><div class="tog"><i></i></div></div>
+              </div>
+
+              <div class="sgroup">
+                <div class="srow"><div><div class="stitle">Stylet Huion PW510 (EMR)</div><div class="ssub">Survol = déplacement précis de la souris DOS</div></div><div class="tog"><i></i></div></div>
+                <div class="srow"><div><div class="stitle">Bouton latéral du stylet</div><div class="ssub">Action en jeu</div></div><span class="kv-pill">Clic droit ▾</span></div>
+                <div class="srow"><div><div class="stitle">ROMs Roland MT-32</div><div class="ssub mono">/sdcard/DOS/_roms</div></div><span class="kv-pill" style="color:var(--ok)">Installées</span></div>
+                <div class="srow"><div><div class="stitle">SoundFont FluidSynth (.SF2)</div><div class="ssub">SC-55.sf2 · 34 Mo</div></div><button class="btn" type="button">Importer…</button></div>
+              </div>
+            </div>
+            <div class="foot">
+              <span>mDOSBOX Android 1.0.0 · Starbudweiser &amp; Antigravity (Google DeepMind) · Licence MIT</span>
+              <span style="text-decoration:underline">♥ Soutenir le projet</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+const host = document.getElementById('host');
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.dataset.screen === String(id)));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.s === String(id)));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.s));
+document.querySelectorAll('#themeSeg button').forEach(b => b.onclick = () => {
+  host.dataset.th = b.dataset.th;
+  document.querySelectorAll('#themeSeg button').forEach(x => x.classList.toggle('on', x === b));
+});
+</script>
+</body>
+</html>
