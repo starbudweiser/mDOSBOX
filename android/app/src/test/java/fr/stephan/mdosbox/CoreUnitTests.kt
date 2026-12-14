@@ -1,5 +1,6 @@
 package fr.stephan.mdosbox
 
+import fr.stephan.mdosbox.core.AppUpdater
 import fr.stephan.mdosbox.core.AudioLibraryManager
 import fr.stephan.mdosbox.core.AutoConfigMatch
 import fr.stephan.mdosbox.core.CPUCore
@@ -235,5 +236,13 @@ class CoreUnitTests {
         } finally {
             tmp.deleteRecursively()
         }
+    }
+
+    @Test
+    fun appUpdaterVersionComparison() {
+        assertTrue(AppUpdater.isNewerVersion("1.1.0", "1.0.0"))
+        assertTrue(AppUpdater.isNewerVersion("v1.2.0", "1.1.9"))
+        assertTrue(!AppUpdater.isNewerVersion("1.1.0", "1.1.0"))
+        assertTrue(!AppUpdater.isNewerVersion("1.0.9", "1.1.0"))
     }
 }

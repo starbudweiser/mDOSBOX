@@ -43,7 +43,8 @@ class LibraryRepository(private val context: Context) {
                 stylusHoverEnabled = o.optBoolean("stylusHoverEnabled", true),
                 stylusButtonRightClick = o.optBoolean("stylusButtonRightClick", true),
                 defaultShader = ShaderMode.fromKey(o.optString("defaultShader", "crtAuto")),
-                defaultSoundfontName = o.optString("defaultSoundfontName", "")
+                defaultSoundfontName = o.optString("defaultSoundfontName", ""),
+                autoCheckUpdates = o.optBoolean("autoCheckUpdates", true)
             )
         } catch (_: Exception) {
             AppSettings(dosRootPath = fallbackRoot)
@@ -60,6 +61,7 @@ class LibraryRepository(private val context: Context) {
             put("stylusButtonRightClick", s.stylusButtonRightClick)
             put("defaultShader", s.defaultShader.key)
             put("defaultSoundfontName", s.defaultSoundfontName)
+            put("autoCheckUpdates", s.autoCheckUpdates)
         }
         settingsFile.writeText(o.toString(2))
     }

@@ -27,10 +27,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.stephan.mdosbox.core.AppSettings
 import fr.stephan.mdosbox.core.AppThemeMode
+import fr.stephan.mdosbox.core.AppUpdater
 import fr.stephan.mdosbox.core.AudioLibraryManager
 import fr.stephan.mdosbox.core.LibraryRepository
 import fr.stephan.mdosbox.core.Localization
+import fr.stephan.mdosbox.core.ReleaseUpdateInfo
 import fr.stephan.mdosbox.core.SoundfontPack
+import fr.stephan.mdosbox.core.UpdateCheckResult
 import fr.stephan.mdosbox.theme.LocalFlatPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -165,9 +168,15 @@ fun SettingsScreen(
                     onDownloadPack = ::startDownload
                 )
             }
+            UpdatesCard(
+                modifier = Modifier.fillMaxWidth(),
+                settings = settings,
+                onUpdateSettings = onUpdateSettings
+            )
         }
 
         // Pied À propos & lien Soutenir (règle Socle)
+        val appVer = remember { AppUpdater.currentVersion(ctx) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,7 +188,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "mDOSBOX Android 1.0.0 · ${Localization.t("about.authors")} · ${Localization.t("about.license")}",
+                text = "mDOSBOX Android $appVer · ${Localization.t("about.authors")} · ${Localization.t("about.license")}",
                 color = p.textMuted,
                 fontSize = 11.5.sp,
                 modifier = Modifier.weight(1f),
@@ -505,5 +514,122 @@ private fun SettingsToggleRow(title: String, subtitle: String, checked: Boolean,
                 checkedTrackColor = p.accent
             )
         )
+    }
+}
+
+@Composable
+private fun UpdatesCard(
+    modifier: Modifier,
+    settings: AppSettings,
+    onUpdateSettings: (AppSettings) -> Unit
+) {
+    val p = LocalFlatPalette.current
+    val ctx = LocalContext.current
+    val currentVer = remember { AppUpdater.currentVersion(ctx) }
+    var checking by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf<String?>(null) }
+    var available by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
+    var downloadPct by remember { mutableStateOf<Int?>(null) }
+
+    fun checkNow() {
+        if (checking || downloadPct != null) return
+        checking = true
+        statusText = Localization.androidString("and.upd.checking")
+        Thread {
+            val res = AppUpdater.checkLatest(currentVer)
+            AppUpdater.markChecked(ctx)
+            (ctx as? android.app.Activity)?.runOnUiThread {
+                checking = false
+                when (res) {
+                    is UpdateCheckResult.UpToDate -> {
+                        available = null
+                        statusText = Localization.androidString("and.upd.upToDate")
+                    }
+                    is UpdateCheckResult.Available -> {
+                        available = res.info
+                        statusText = String.format(Localization.androidString("and.upd.available"), res.info.version)
+                    }
+                    is UpdateCheckResult.Failed -> {
+                        statusText = res.message
+                    }
+                }
+            }
+        }.start()
+    }
+
+    fun installNow(info: ReleaseUpdateInfo) {
+        if (downloadPct != null) return
+        downloadPct = 0
+        AppUpdater.downloadAndPromptInstall(
+            context = ctx,
+            info = info,
+            onProgress = { pct ->
+                (ctx as? android.app.Activity)?.runOnUiThread {
+                    downloadPct = pct
+                }
+            },
+            onFinished = { ok, err ->
+                (ctx as? android.app.Activity)?.runOnUiThread {
+                    downloadPct = null
+                    if (!ok) {
+                        statusText = if (err == "perm") {
+                            Localization.androidString("and.upd.permNeeded")
+                        } else {
+                            err
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(p.card)
+            .border(0.5.dp, p.borderSubtle, RoundedCornerShape(12.dp))
+    ) {
+        SettingsToggleRow(
+            title = Localization.androidString("and.upd.auto"),
+            subtitle = Localization.androidString("and.upd.autoSub"),
+            checked = settings.autoCheckUpdates,
+            onChecked = { onUpdateSettings(settings.copy(autoCheckUpdates = it)) }
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    Localization.androidString("and.upd.title"),
+                    color = p.text,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val sub = when {
+                    downloadPct != null -> String.format(Localization.androidString("and.upd.downloading"), downloadPct)
+                    statusText != null -> statusText!!
+                    else -> String.format(Localization.androidString("and.upd.current"), currentVer)
+                }
+                Text(sub, color = p.textMuted, fontSize = 11.sp)
+            }
+            val avail = available
+            if (avail != null) {
+                FlatActionButton(
+                    text = String.format(Localization.androidString("and.upd.install"), avail.version),
+                    primary = true,
+                    onClick = { installNow(avail) }
+                )
+            } else {
+                FlatActionButton(
+                    text = Localization.androidString("and.upd.check"),
+                    onClick = ::checkNow
+                )
+            }
+        }
     }
 }

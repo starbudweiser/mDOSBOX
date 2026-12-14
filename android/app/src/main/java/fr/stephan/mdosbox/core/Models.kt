@@ -169,5 +169,6 @@ data class AppSettings(
     val stylusHoverEnabled: Boolean = true,
     val stylusButtonRightClick: Boolean = true,
     val defaultShader: ShaderMode = ShaderMode.CRT_AUTO,
-    val defaultSoundfontName: String = ""
+    val defaultSoundfontName: String = "",
+    val autoCheckUpdates: Boolean = true
 )

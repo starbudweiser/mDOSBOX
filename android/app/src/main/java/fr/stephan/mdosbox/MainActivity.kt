@@ -118,6 +118,24 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(Unit) {
+                if (settings.autoCheckUpdates && AppUpdater.shouldAutoCheck(this@MainActivity)) {
+                    Thread {
+                        val cur = AppUpdater.currentVersion(this@MainActivity)
+                        val res = AppUpdater.checkLatest(cur)
+                        AppUpdater.markChecked(this@MainActivity)
+                        if (res is UpdateCheckResult.Available) {
+                            runOnUiThread {
+                                bannerMessage = String.format(
+                                    Localization.androidString("and.upd.available"),
+                                    res.info.version
+                                )
+                            }
+                        }
+                    }.start()
+                }
+            }
+
             FlatRoundTheme(settings.theme) {
                 if (showSettings) {
                     SettingsScreen(

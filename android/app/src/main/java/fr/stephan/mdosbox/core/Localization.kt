@@ -122,7 +122,18 @@ object Localization {
             "and.scanFolder" to "Scanner un dossier…",
             "and.doctor" to "Docteur DOS",
             "and.scanning.start" to "Analyse du dossier DOS…",
-            "and.scanning.item" to "Analyse : %1\$s…"
+            "and.scanning.item" to "Analyse : %1\$s…",
+            "and.upd.title" to "Mises à jour de mDOSBOX",
+            "and.upd.auto" to "Vérifier automatiquement",
+            "and.upd.autoSub" to "Recherche quotidienne via GitHub Releases",
+            "and.upd.current" to "Version actuelle : %1\$s",
+            "and.upd.check" to "Rechercher",
+            "and.upd.checking" to "Recherche en cours…",
+            "and.upd.upToDate" to "Application à jour.",
+            "and.upd.available" to "Version %1\$s disponible",
+            "and.upd.install" to "Installer %1\$s",
+            "and.upd.downloading" to "Téléchargement… %1\$d%%",
+            "and.upd.permNeeded" to "Autorisez « Sources inconnues » puis relancez l'installation."
         )
         val en = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · PW510 Stylus ready",
@@ -191,7 +202,18 @@ object Localization {
             "and.scanFolder" to "Scan Folder…",
             "and.doctor" to "DOS Doctor",
             "and.scanning.start" to "Scanning DOS folder…",
-            "and.scanning.item" to "Scanning: %1\$s…"
+            "and.scanning.item" to "Scanning: %1\$s…",
+            "and.upd.title" to "mDOSBOX Updates",
+            "and.upd.auto" to "Check automatically",
+            "and.upd.autoSub" to "Daily check via GitHub Releases",
+            "and.upd.current" to "Current version: %1\$s",
+            "and.upd.check" to "Check",
+            "and.upd.checking" to "Checking…",
+            "and.upd.upToDate" to "Up to date.",
+            "and.upd.available" to "Version %1\$s available",
+            "and.upd.install" to "Install %1\$s",
+            "and.upd.downloading" to "Downloading… %1\$d%%",
+            "and.upd.permNeeded" to "Allow unknown app installs then tap Install again."
         )
         val es = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · Lápiz PW510 listo",
@@ -260,7 +282,18 @@ object Localization {
             "and.scanFolder" to "Escanear carpeta…",
             "and.doctor" to "Doctor DOS",
             "and.scanning.start" to "Escaneando carpeta DOS…",
-            "and.scanning.item" to "Analizando: %1\$s…"
+            "and.scanning.item" to "Analizando: %1\$s…",
+            "and.upd.title" to "Actualizaciones de mDOSBOX",
+            "and.upd.auto" to "Comprobar automáticamente",
+            "and.upd.autoSub" to "Búsqueda diaria en GitHub Releases",
+            "and.upd.current" to "Versión actual: %1\$s",
+            "and.upd.check" to "Buscar",
+            "and.upd.checking" to "Buscando…",
+            "and.upd.upToDate" to "Aplicación actualizada.",
+            "and.upd.available" to "Versión %1\$s disponible",
+            "and.upd.install" to "Instalar %1\$s",
+            "and.upd.downloading" to "Descargando… %1\$d%%",
+            "and.upd.permNeeded" to "Permite instalar aplicaciones desconocidas y reintenta."
         )
         val it = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · Stilo PW510 pronto",
@@ -329,7 +362,18 @@ object Localization {
             "and.scanFolder" to "Scansiona cartella…",
             "and.doctor" to "Dottor DOS",
             "and.scanning.start" to "Scansione cartella DOS…",
-            "and.scanning.item" to "Analisi: %1\$s…"
+            "and.scanning.item" to "Analisi: %1\$s…",
+            "and.upd.title" to "Aggiornamenti di mDOSBOX",
+            "and.upd.auto" to "Controlla automaticamente",
+            "and.upd.autoSub" to "Controllo quotidiano su GitHub Releases",
+            "and.upd.current" to "Versione attuale: %1\$s",
+            "and.upd.check" to "Controlla",
+            "and.upd.checking" to "Controllo in corso…",
+            "and.upd.upToDate" to "Applicazione aggiornata.",
+            "and.upd.available" to "Versione %1\$s disponibile",
+            "and.upd.install" to "Installa %1\$s",
+            "and.upd.downloading" to "Download… %1\$d%%",
+            "and.upd.permNeeded" to "Consenti l'installazione da origini sconosciute e riprova."
         )
         val table = when (currentLanguage) {
             "fr" -> fr
