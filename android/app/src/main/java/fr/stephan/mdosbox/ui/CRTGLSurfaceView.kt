@@ -334,112 +334,128 @@ class CRTGLSurfaceView(
                 float pairLR = length(l - r);
                 float pairUD = length(u - d);
                 float diffC  = length(c - 0.5 * (l + r)) + length(c - 0.5 * (u + d));
-                float textLock = smoothstep(0.58, 0.28, max(abs(luma(c) - luma(l)), abs(luma(c) - luma(u))));
-                float checker = smoothstep(0.18, 0.02, pairLR)
-                              * smoothstep(0.18, 0.02, pairUD)
+                float textLock = smoothstep(0.62, 0.25, max(abs(luma(c) - luma(l)), abs(luma(c) - luma(u))));
+                float checker = smoothstep(0.20, 0.02, pairLR)
+                              * smoothstep(0.20, 0.02, pairUD)
                               * smoothstep(0.03, 0.14, diffC)
                               * textLock;
 
                 vec3 linC = toLinear(c);
                 vec3 linAvg = 0.5 * linC + 0.125 * (toLinear(l) + toLinear(r) + toLinear(u) + toLinear(d));
-                vec3 col = toSRGB(mix(linC, linAvg, checker * 0.90));
-                // Calibrage Dalle Mate Huion Note E (micro-contraste + profondeur ombres sans écraser)
+                vec3 col = toSRGB(mix(linC, linAvg, checker * 0.92));
+
+                // Rehaussement de netteté micro-contraste (unsharp mask léger) + Trinitron
+                vec3 blur = 0.25 * (l + r + u + d);
+                col = clamp(col + (col - blur) * 0.28 * textLock, 0.0, 1.0);
                 float lum = luma(col);
-                col = mix(vec3(lum), col, 1.09);
-                col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+                col = mix(vec3(lum), col, 1.18);
+                col = pow(clamp(col, 0.0, 1.0), vec3(0.93));
                 return clamp(col, 0.0, 1.0);
             }
 
             vec3 sampleGouache(vec2 uv) {
                 vec2 px = 1.0 / max(uTexSize, vec2(1.0));
-                vec3 c  = texture(uTex, clampUV(uv)).rgb;
-                vec3 l  = texture(uTex, clampUV(uv + vec2(-px.x, 0.0))).rgb;
-                vec3 r  = texture(uTex, clampUV(uv + vec2( px.x, 0.0))).rgb;
-                vec3 u  = texture(uTex, clampUV(uv + vec2(0.0, -px.y))).rgb;
-                vec3 d  = texture(uTex, clampUV(uv + vec2(0.0,  px.y))).rgb;
-                vec3 ul = texture(uTex, clampUV(uv + vec2(-px.x, -px.y))).rgb;
-                vec3 ur = texture(uTex, clampUV(uv + vec2( px.x, -px.y))).rgb;
-                vec3 dl = texture(uTex, clampUV(uv + vec2(-px.x,  px.y))).rgb;
-                vec3 dr = texture(uTex, clampUV(uv + vec2( px.x,  px.y))).rgb;
+                vec3 orig = texture(uTex, clampUV(uv)).rgb;
 
-                float pairLR = length(l - r);
-                float pairUD = length(u - d);
-                float diagA  = length(ul - dr);
-                float diagB  = length(ur - dl);
-                float diffC  = length(c - 0.5 * (l + r)) + length(c - 0.5 * (u + d));
+                // Filtre Kuwahara 4 quadrants (rayon 2 px) -> véritables aplats peints à la gouache
+                vec3 m[4];
+                vec3 s[4];
+                for (int k = 0; k < 4; ++k) {
+                    m[k] = vec3(0.0);
+                    s[k] = vec3(0.0);
+                }
 
-                float checker = smoothstep(0.22, 0.03, pairLR)
-                              * smoothstep(0.22, 0.03, pairUD)
-                              * smoothstep(0.03, 0.14, diffC)
-                              * smoothstep(0.75, 0.25, diffC);
+                for (int j = -2; j <= 0; ++j) {
+                    for (int i = -2; i <= 0; ++i) {
+                        vec3 c0 = texture(uTex, clampUV(uv + vec2(float(i), float(j)) * px)).rgb;
+                        m[0] += c0; s[0] += c0 * c0;
+                        vec3 c1 = texture(uTex, clampUV(uv + vec2(float(-i), float(j)) * px)).rgb;
+                        m[1] += c1; s[1] += c1 * c1;
+                        vec3 c2 = texture(uTex, clampUV(uv + vec2(float(i), float(-j)) * px)).rgb;
+                        m[2] += c2; s[2] += c2 * c2;
+                        vec3 c3 = texture(uTex, clampUV(uv + vec2(float(-i), float(-j)) * px)).rgb;
+                        m[3] += c3; s[3] += c3 * c3;
+                    }
+                }
 
-                float horizD = smoothstep(0.14, 0.02, pairLR)
-                             * smoothstep(0.04, 0.16, length(c - 0.5 * (l + r)))
-                             * smoothstep(0.55, 0.18, length(c - 0.5 * (l + r)));
-                float vertD  = smoothstep(0.14, 0.02, pairUD)
-                             * smoothstep(0.04, 0.16, length(c - 0.5 * (u + d)))
-                             * smoothstep(0.55, 0.18, length(c - 0.5 * (u + d)));
+                float minVar = 1e6;
+                vec3 kuwahara = orig;
+                for (int k = 0; k < 4; ++k) {
+                    vec3 mean = m[k] / 9.0;
+                    vec3 variance = abs(s[k] / 9.0 - mean * mean);
+                    float v = variance.r + variance.g + variance.b;
+                    if (v < minVar) {
+                        minVar = v;
+                        kuwahara = mean;
+                    }
+                }
 
-                vec3 linC    = toLinear(c);
-                vec3 linLR   = 0.5 * (toLinear(l) + toLinear(r));
-                vec3 linUD   = 0.5 * (toLinear(u) + toLinear(d));
-                vec3 linDiag = 0.25 * (toLinear(ul) + toLinear(ur) + toLinear(dl) + toLinear(dr));
+                // Contours encre subtils (Sobel) pour souligner les silhouettes peintes
+                float lL = luma(texture(uTex, clampUV(uv + vec2(-px.x, 0.0))).rgb);
+                float lR = luma(texture(uTex, clampUV(uv + vec2( px.x, 0.0))).rgb);
+                float lU = luma(texture(uTex, clampUV(uv + vec2(0.0, -px.y))).rgb);
+                float lD = luma(texture(uTex, clampUV(uv + vec2(0.0,  px.y))).rgb);
+                float edge = clamp(length(vec2(lL - lR, lU - lD)) * 2.2, 0.0, 1.0);
+                float ink = smoothstep(0.32, 0.85, edge) * 0.34;
 
-                vec3 blended = mix(linC, 0.5 * linC + 0.25 * linLR + 0.25 * linUD, checker * 0.92);
-                blended = mix(blended, 0.5 * blended + 0.5 * linLR, horizD * (1.0 - checker) * 0.72);
-                blended = mix(blended, 0.5 * blended + 0.5 * linUD, vertD  * (1.0 - checker) * 0.72);
+                // Protection des micro-textes très contrastés
+                float textSharp = smoothstep(0.65, 0.92, max(abs(luma(orig) - lL), abs(luma(orig) - lU)));
+                vec3 painted = mix(kuwahara, orig, textSharp * 0.55);
+                painted *= (1.0 - ink * (1.0 - textSharp * 0.7));
 
-                float localContrast = max(max(pairLR, pairUD), max(diagA, diagB));
-                float softDiag = smoothstep(0.28, 0.08, min(diagA, diagB)) * smoothstep(0.45, 0.12, localContrast);
-                blended = mix(blended, 0.78 * blended + 0.22 * linDiag, softDiag * 0.45);
-
-                vec3 outCol = toSRGB(blended);
-                float lum = luma(outCol);
-                float maxC = max(outCol.r, max(outCol.g, outCol.b));
-                float minC = min(outCol.r, min(outCol.g, outCol.b));
+                // Vibrance gouache riche + papier chaud
+                float lum = luma(painted);
+                float maxC = max(painted.r, max(painted.g, painted.b));
+                float minC = min(painted.r, min(painted.g, painted.b));
                 float sat = (maxC - minC) / (maxC + 0.001);
-                float vibrance = (1.0 - sat) * 0.16 * smoothstep(0.04, 0.22, lum) * smoothstep(0.98, 0.72, lum);
-                outCol = mix(vec3(lum), outCol, 1.0 + vibrance);
-                outCol = clamp(outCol * (1.03 - 0.04 * lum), 0.0, 1.0);
-                vec2 gPos = uv * uTexSize * 1.37;
+                float vibrance = (1.0 - sat) * 0.42 + 0.14;
+                painted = mix(vec3(lum), painted, 1.0 + vibrance);
+                painted = pow(clamp(painted, 0.0, 1.0), vec3(0.94));
+                painted *= vec3(1.02, 1.00, 0.96);
+
+                vec2 gPos = uv * uTexSize * 1.15;
                 float grain = fract(sin(dot(floor(gPos), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-                outCol += grain * 0.009 * smoothstep(0.06, 0.30, lum);
-                return clamp(outCol, 0.0, 1.0);
+                painted += grain * 0.018 * smoothstep(0.04, 0.25, lum);
+                return clamp(painted, 0.0, 1.0);
             }
 
             vec3 applyHD2D(vec2 uv, bool useGouache) {
                 vec2 px = 1.0 / max(uTexSize, vec2(1.0));
-                float sceneMask = 1.0 - smoothstep(0.68, 0.76, uv.y);
+                float sceneMask = 1.0 - smoothstep(0.76, 0.86, uv.y);
 
                 vec3 rawCenter = texture(uTex, clampUV(uv)).rgb;
                 float lc = luma(rawCenter);
                 float lx = abs(luma(texture(uTex, clampUV(uv + vec2(px.x * 2.0, 0.0))).rgb) - lc);
                 float ly = abs(luma(texture(uTex, clampUV(uv + vec2(0.0, px.y * 2.0))).rgb) - lc);
-                float detail = clamp((lx + ly) * 2.4, 0.0, 1.0);
-                float skyHint = smoothstep(0.45, 0.10, uv.y) * smoothstep(0.35, 0.75, rawCenter.b - 0.35 * rawCenter.r);
-                float depth = clamp(smoothstep(0.05, 0.72, uv.y) * 0.68 + detail * 0.28 + 0.08 - skyHint * 0.35, 0.05, 0.98);
+                float detail = clamp((lx + ly) * 2.5, 0.0, 1.0);
+                float depth = clamp(smoothstep(0.05, 0.75, uv.y) * 0.65 + detail * 0.30 + 0.05, 0.05, 0.98);
 
                 vec2 ptrDelta = (clamp(uPointer, vec2(0.0), vec2(1.0)) - vec2(0.5)) * 2.0;
-                vec2 pUV = clampUV(uv - ptrDelta * (depth - 0.45) * 0.0028 * sceneMask);
+                vec2 pUV = clampUV(uv - ptrDelta * (depth - 0.45) * 0.0035 * sceneMask);
 
                 vec3 col = useGouache ? sampleGouache(pUV) : texture(uTex, pUV).rgb;
 
-                float bgBlur = smoothstep(0.34, 0.08, depth) * sceneMask * 0.40;
-                if (bgBlur > 0.02) {
-                    vec2 bPx = px * 1.45;
-                    vec3 blurSum = texture(uTex, clampUV(pUV + vec2(-bPx.x, -bPx.y))).rgb
-                                 + texture(uTex, clampUV(pUV + vec2( bPx.x, -bPx.y))).rgb
-                                 + texture(uTex, clampUV(pUV + vec2(-bPx.x,  bPx.y))).rgb
-                                 + texture(uTex, clampUV(pUV + vec2( bPx.x,  bPx.y))).rgb;
-                    col = mix(col, blurSum * 0.25, bgBlur);
+                // Vrai Tilt-Shift / Bokeh Diorama (bande nette centrale, haut & bas floutés)
+                float focusDist = abs(uv.y - 0.52);
+                float tiltBlur = smoothstep(0.16, 0.48, focusDist) * sceneMask * 0.78;
+                if (tiltBlur > 0.02) {
+                    vec3 bokeh = vec3(0.0);
+                    float rad = 2.6 * tiltBlur + 0.8;
+                    for (int i = 0; i < 8; ++i) {
+                        float a = float(i) * 0.78539816;
+                        bokeh += texture(uTex, clampUV(pUV + vec2(cos(a), sin(a)) * px * rad)).rgb;
+                    }
+                    col = mix(col, bokeh / 8.0, tiltBlur);
                 }
 
+                // Normales Sobel pour éclairage relief 3D + Rim-Light chaud/froid
                 float lL = luma(texture(uTex, clampUV(pUV + vec2(-px.x, 0.0))).rgb);
                 float lR = luma(texture(uTex, clampUV(pUV + vec2( px.x, 0.0))).rgb);
                 float lU = luma(texture(uTex, clampUV(pUV + vec2(0.0, -px.y))).rgb);
                 float lD = luma(texture(uTex, clampUV(pUV + vec2(0.0,  px.y))).rgb);
-                vec3 normal = normalize(vec3((lL - lR) * 2.2, (lU - lD) * 2.2, 0.62));
+                vec3 normal = normalize(vec3((lL - lR) * 2.8, (lU - lD) * 2.8, 0.52));
 
+                // Bloom cinématique généreux sur 2 anneaux (halos de flammes, ciel, torches, HUD lumineux)
                 vec3 bloomAccum = vec3(0.0);
                 vec2 lightVec = vec2(0.0);
                 vec3 lightCol = vec3(0.0);
@@ -448,9 +464,9 @@ class CRTGLSurfaceView(
                     float ang = float(i) * 0.78539816;
                     vec2 dir = vec2(cos(ang), sin(ang));
                     vec3 s1 = texture(uTex, clampUV(pUV + dir * px * 5.0)).rgb;
-                    vec3 s2 = texture(uTex, clampUV(pUV + dir * px * 13.0)).rgb;
-                    float em1 = smoothstep(0.68, 0.96, max(luma(s1), max(s1.r, s1.g) * 0.92));
-                    float em2 = smoothstep(0.70, 0.97, max(luma(s2), max(s2.r, s2.g) * 0.92));
+                    vec3 s2 = texture(uTex, clampUV(pUV + dir * px * 14.0)).rgb;
+                    float em1 = smoothstep(0.42, 0.90, max(luma(s1), max(s1.r, s1.g) * 0.95));
+                    float em2 = smoothstep(0.46, 0.92, max(luma(s2), max(s2.r, s2.g) * 0.95));
                     bloomAccum += s1 * em1 * 0.65 + s2 * em2 * 0.35;
                     float w = em1 * 0.7 + em2 * 0.3;
                     lightVec += dir * w;
@@ -460,32 +476,31 @@ class CRTGLSurfaceView(
                 bloomAccum /= 8.0;
 
                 float warmth = clamp((bloomAccum.r - bloomAccum.b) * 1.8, 0.0, 1.0);
-                float flicker = 1.0 + warmth * (0.045 * sin(uTime * 6.3 + uv.x * 7.0)
-                                              + 0.030 * sin(uTime * 13.7 + uv.y * 5.0));
+                float flicker = 1.0 + warmth * (0.06 * sin(uTime * 6.3 + uv.x * 7.0)
+                                              + 0.04 * sin(uTime * 13.7 + uv.y * 5.0));
 
                 vec3 linCol = toLinear(col);
-                if (lightWeight > 0.02) {
-                    vec3 normLightDir = normalize(vec3(lightVec, 0.45 * lightWeight + 0.25));
+                if (lightWeight > 0.01) {
+                    vec3 normLightDir = normalize(vec3(lightVec, 0.40 * lightWeight + 0.25));
                     float ndotl = max(dot(normal, normLightDir), 0.0);
                     vec3 avgLight = lightCol / max(lightWeight, 0.001);
-                    linCol += linCol * avgLight * (0.35 + 0.85 * ndotl) * min(lightWeight * 0.24, 0.38) * sceneMask * flicker;
+                    linCol += linCol * avgLight * (0.45 + 1.15 * ndotl) * min(lightWeight * 0.34, 0.58) * sceneMask * flicker;
                 }
 
-                // Lumière douce liée au stylet PW510
-                vec2 toPtr = clamp(uPointer, vec2(0.0), vec2(1.0)) - uv;
-                float ptrDist = length(toPtr * vec2(1.333, 1.0));
-                float ptrFalloff = exp(-ptrDist * ptrDist * 9.5) * sceneMask;
-                float ptrRelief = max(dot(normal, normalize(vec3(toPtr, 0.35))), 0.0);
-                linCol += linCol * vec3(1.02, 0.99, 0.94) * (0.045 + 0.11 * ptrRelief) * ptrFalloff;
+                // Rim-light directionnel chaud (soleil/torche) + ombre bleutée froide
+                float sunRim = max(dot(normal, normalize(vec3(0.6, -0.6, 0.45))), 0.0);
+                linCol += linCol * vec3(1.18, 0.96, 0.74) * pow(sunRim, 2.0) * 0.26 * sceneMask;
+                linCol += toLinear(bloomAccum) * (0.78 * flicker) * (0.45 + 0.55 * sceneMask);
 
-                linCol += toLinear(bloomAccum) * (0.30 * flicker) * (0.35 + 0.65 * sceneMask);
-                float atmo = smoothstep(0.28, 0.05, depth) * sceneMask * 0.07;
-                linCol = mix(linCol, linCol * vec3(0.92, 0.97, 1.08) + vec3(0.012, 0.018, 0.028), atmo);
+                // Brume atmosphérique bleutée en haut de scène
+                float atmo = smoothstep(0.32, 0.04, uv.y) * sceneMask * 0.16;
+                linCol = mix(linCol, linCol * vec3(0.86, 0.94, 1.14) + vec3(0.015, 0.024, 0.045), atmo);
 
+                // Tone-mapping ACES contrasté + vignette cinéma
                 vec3 mapped = (linCol * (2.51 * linCol + 0.03)) / (linCol * (2.43 * linCol + 0.59) + 0.14);
-                vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.42 * sceneMask);
+                vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.72 * sceneMask);
                 vec2 vPos = uv - vec2(0.5);
-                finalCol *= clamp(1.0 - dot(vPos, vPos) * 0.22 * sceneMask, 0.82, 1.0);
+                finalCol *= clamp(1.0 - dot(vPos, vPos) * 0.38 * sceneMask, 0.72, 1.0);
                 return clamp(finalCol, 0.0, 1.0);
             }
 

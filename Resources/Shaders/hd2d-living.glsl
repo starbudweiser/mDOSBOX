@@ -10,7 +10,7 @@
 
 */
 
-// mDOSBOX / mSCUMM Portable Shader — HD-2D Lumière Vivante (normales Sobel + bloom + DoF)
+// mDOSBOX / mSCUMM Portable Shader — HD-2D Lumière Vivante (Tilt-Shift Diorama + Bloom cinématique + Rim-Light)
 
 #if defined(VERTEX)
 
@@ -40,43 +40,31 @@ vec2 clampUV(vec2 uv) {
     return clamp(uv, halfPx, vec2(1.0) - halfPx);
 }
 
-float estimateDepth(vec2 uv, vec3 baseCol) {
-    vec2 px = 1.0 / max(INPUT_SIZE_0, vec2(1.0));
-    float lc = luma(baseCol);
-    float lx = abs(luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2(px.x * 2.0, 0.0))).rgb) - lc);
-    float ly = abs(luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2(0.0, px.y * 2.0))).rgb) - lc);
-    float detail = clamp((lx + ly) * 2.4, 0.0, 1.0);
-    // OpenGL V=0 bas / V=1 haut
-    float yFromTop = 1.0 - uv.y;
-    float vertical = smoothstep(0.05, 0.72, yFromTop);
-    float skyHint = smoothstep(0.45, 0.10, yFromTop) * smoothstep(0.35, 0.75, baseCol.b - 0.35 * baseCol.r);
-    return clamp(vertical * 0.68 + detail * 0.28 + 0.08 - skyHint * 0.35, 0.05, 0.98);
-}
-
 void main()
 {
     vec2 px = 1.0 / max(INPUT_SIZE_0, vec2(1.0));
     float yFromTop = 1.0 - v_uv.y;
-    float sceneMask = 1.0 - smoothstep(0.68, 0.76, yFromTop);
+    float sceneMask = 1.0 - smoothstep(0.76, 0.86, yFromTop);
 
     vec3 col = texture(INPUT_TEXTURE_0, clampUV(v_uv)).rgb;
-    float depth = estimateDepth(v_uv, col);
 
-    float bgBlur = smoothstep(0.34, 0.08, depth) * sceneMask * 0.40;
-    if (bgBlur > 0.02) {
-        vec2 bPx = px * 1.45;
-        vec3 blurSum = texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(-bPx.x, -bPx.y))).rgb
-                     + texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2( bPx.x, -bPx.y))).rgb
-                     + texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(-bPx.x,  bPx.y))).rgb
-                     + texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2( bPx.x,  bPx.y))).rgb;
-        col = mix(col, blurSum * 0.25, bgBlur);
+    float focusDist = abs(yFromTop - 0.52);
+    float tiltBlur = smoothstep(0.16, 0.48, focusDist) * sceneMask * 0.78;
+    if (tiltBlur > 0.02) {
+        vec3 bokeh = vec3(0.0);
+        float rad = 2.6 * tiltBlur + 0.8;
+        for (int i = 0; i < 8; ++i) {
+            float a = float(i) * 0.78539816;
+            bokeh += texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(cos(a), sin(a)) * px * rad)).rgb;
+        }
+        col = mix(col, bokeh / 8.0, tiltBlur);
     }
 
     float lL = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(-px.x, 0.0))).rgb);
     float lR = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2( px.x, 0.0))).rgb);
     float lU = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(0.0,  px.y))).rgb);
     float lD = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(0.0, -px.y))).rgb);
-    vec3 normal = normalize(vec3((lL - lR) * 2.2, (lU - lD) * 2.2, 0.62));
+    vec3 normal = normalize(vec3((lL - lR) * 2.8, (lU - lD) * 2.8, 0.52));
 
     vec3 bloomAccum = vec3(0.0);
     vec2 lightVec = vec2(0.0);
@@ -87,9 +75,9 @@ void main()
         float ang = float(i) * 0.78539816;
         vec2 dir = vec2(cos(ang), sin(ang));
         vec3 s1 = texture(INPUT_TEXTURE_0, clampUV(v_uv + dir * px * 5.0)).rgb;
-        vec3 s2 = texture(INPUT_TEXTURE_0, clampUV(v_uv + dir * px * 13.0)).rgb;
-        float em1 = smoothstep(0.68, 0.96, max(luma(s1), max(s1.r, s1.g) * 0.92));
-        float em2 = smoothstep(0.70, 0.97, max(luma(s2), max(s2.r, s2.g) * 0.92));
+        vec3 s2 = texture(INPUT_TEXTURE_0, clampUV(v_uv + dir * px * 14.0)).rgb;
+        float em1 = smoothstep(0.42, 0.90, max(luma(s1), max(s1.r, s1.g) * 0.95));
+        float em2 = smoothstep(0.46, 0.92, max(luma(s2), max(s2.r, s2.g) * 0.95));
         bloomAccum += s1 * em1 * 0.65 + s2 * em2 * 0.35;
         float w = em1 * 0.7 + em2 * 0.3;
         lightVec += dir * w;
@@ -99,25 +87,26 @@ void main()
     bloomAccum /= 8.0;
 
     vec3 linCol = toLinear(col);
-    if (lightWeight > 0.02) {
-        vec3 normLightDir = normalize(vec3(lightVec, 0.45 * lightWeight + 0.25));
+    if (lightWeight > 0.01) {
+        vec3 normLightDir = normalize(vec3(lightVec, 0.40 * lightWeight + 0.25));
         float ndotl = max(dot(normal, normLightDir), 0.0);
         vec3 avgLight = lightCol / max(lightWeight, 0.001);
-        float relightStrength = min(lightWeight * 0.24, 0.38) * sceneMask;
-        linCol += linCol * avgLight * (0.35 + 0.85 * ndotl) * relightStrength;
+        linCol += linCol * avgLight * (0.45 + 1.15 * ndotl) * min(lightWeight * 0.34, 0.58) * sceneMask;
     }
 
-    linCol += toLinear(bloomAccum) * 0.30 * (0.35 + 0.65 * sceneMask);
-    float atmo = smoothstep(0.28, 0.05, depth) * sceneMask * 0.07;
-    linCol = mix(linCol, linCol * vec3(0.92, 0.97, 1.08) + vec3(0.012, 0.018, 0.028), atmo);
+    float sunRim = max(dot(normal, normalize(vec3(0.6, 0.6, 0.45))), 0.0);
+    linCol += linCol * vec3(1.18, 0.96, 0.74) * pow(sunRim, 2.0) * 0.26 * sceneMask;
+    linCol += toLinear(bloomAccum) * 0.78 * (0.45 + 0.55 * sceneMask);
+
+    float atmo = smoothstep(0.32, 0.04, yFromTop) * sceneMask * 0.16;
+    linCol = mix(linCol, linCol * vec3(0.86, 0.94, 1.14) + vec3(0.015, 0.024, 0.045), atmo);
 
     vec3 mapped = (linCol * (2.51 * linCol + 0.03)) / (linCol * (2.43 * linCol + 0.59) + 0.14);
-    vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.42 * sceneMask);
+    vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.72 * sceneMask);
 
     vec2 vPos = v_uv - vec2(0.5);
-    float vig = 1.0 - dot(vPos, vPos) * 0.22 * sceneMask;
-    finalCol *= clamp(vig, 0.82, 1.0);
-
+    float vig = 1.0 - dot(vPos, vPos) * 0.38 * sceneMask;
+    finalCol *= clamp(vig, 0.72, 1.0);
     FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
 }
 
