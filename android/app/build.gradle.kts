@@ -1,7 +1,17 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+val releaseKeystoreProps = Properties().apply {
+    val external = file("${System.getProperty("user.home")}/.android/mdosbox-release.properties")
+    if (external.exists()) {
+        FileInputStream(external).use { load(it) }
+    }
 }
 
 android {
@@ -26,9 +36,25 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            val sf = releaseKeystoreProps.getProperty("storeFile")
+            if (!sf.isNullOrBlank() && file(sf).exists()) {
+                storeFile = file(sf)
+                storePassword = releaseKeystoreProps.getProperty("storePassword")
+                keyAlias = releaseKeystoreProps.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            val rel = signingConfigs.getByName("release")
+            if (rel.storeFile != null) {
+                signingConfig = rel
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
