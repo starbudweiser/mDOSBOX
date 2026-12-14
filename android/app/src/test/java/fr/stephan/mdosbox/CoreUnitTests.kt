@@ -1,5 +1,6 @@
 package fr.stephan.mdosbox
 
+import fr.stephan.mdosbox.core.AudioLibraryManager
 import fr.stephan.mdosbox.core.AutoConfigMatch
 import fr.stephan.mdosbox.core.CPUCore
 import fr.stephan.mdosbox.core.DOSExecutableInspector
@@ -170,6 +171,43 @@ class CoreUnitTests {
         val frKeys = keySets["fr"]!!
         for (lang in listOf("en", "es", "it")) {
             assertEquals("Clés divergentes entre fr et $lang", frKeys, keySets[lang])
+        }
+    }
+
+    @Test
+    fun sierraResourceCfgRepairsMissingAudioDriversWithoutTouchingOriginal() {
+        val tmp = Files.createTempDirectory("mdosbox-gk1").toFile()
+        val profiles = Files.createTempDirectory("mdosbox-profiles").toFile()
+        try {
+            val originalCfg = """
+                directory = \SIERRA\GKCD
+                cmd       = GKCD
+                mouseDrv  = none
+                memoryDrv = none
+            """.trimIndent()
+            File(tmp, "RESOURCE.CFG").writeText(originalCfg)
+            File(tmp, "VESA.DRV").writeBytes(byteArrayOf(0))
+            File(tmp, "GENMIDI.DRV").writeBytes(byteArrayOf(0))
+            File(tmp, "DACBLAST.DRV").writeBytes(byteArrayOf(0))
+
+            val cfgDir = AudioLibraryManager.prepareSierraResourceCfgIfNeeded(
+                gameFolder = tmp,
+                executable = "SIERRA.EXE",
+                midiAvailable = true,
+                profilesDir = profiles,
+                gameId = "gk1-test"
+            )
+            assertTrue("Un RESOURCE.CFG réparé doit être généré", cfgDir != null)
+            val generated = File(cfgDir!!, "RESOURCE.CFG").readText()
+            assertTrue(generated.contains("directory = ."))
+            assertTrue(generated.contains("videoDrv = VESA.DRV"))
+            assertTrue(generated.contains("soundDrv = GENMIDI.DRV"))
+            assertTrue(generated.contains("audioDrv = DACBLAST.DRV"))
+            // L'original n'a pas été modifié
+            assertEquals(originalCfg, File(tmp, "RESOURCE.CFG").readText())
+        } finally {
+            tmp.deleteRecursively()
+            profiles.deleteRecursively()
         }
     }
 }

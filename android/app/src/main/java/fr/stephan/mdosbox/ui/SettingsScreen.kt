@@ -13,7 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,21 +27,58 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.stephan.mdosbox.core.AppSettings
 import fr.stephan.mdosbox.core.AppThemeMode
+import fr.stephan.mdosbox.core.AudioLibraryManager
+import fr.stephan.mdosbox.core.LibraryRepository
 import fr.stephan.mdosbox.core.Localization
+import fr.stephan.mdosbox.core.SoundfontPack
 import fr.stephan.mdosbox.theme.LocalFlatPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
-    hasMt32Roms: Boolean,
-    soundfontCount: Int,
+    repo: LibraryRepository,
     onUpdateSettings: (AppSettings) -> Unit,
     onBack: () -> Unit
 ) {
     val p = LocalFlatPalette.current
     val ctx = LocalContext.current
     val cfg = LocalConfiguration.current
+    val scope = rememberCoroutineScope()
     val isLandscape = cfg.screenWidthDp >= 700 && cfg.screenWidthDp > cfg.screenHeightDp
+
+    var refreshTick by remember { mutableIntStateOf(0) }
+    var downloadingId by remember { mutableStateOf<String?>(null) }
+    var downloadProgress by remember { mutableIntStateOf(0) }
+    var downloadError by remember { mutableStateOf<String?>(null) }
+
+    val hasMt32Roms = remember(refreshTick) { repo.hasMt32Roms() }
+    val activeSf2 = remember(refreshTick, settings.defaultSoundfontName) {
+        repo.selectedSoundfont(settings.defaultSoundfontName)?.name
+    }
+
+    fun startDownload(pack: SoundfontPack) {
+        if (downloadingId != null) return
+        downloadingId = pack.id
+        downloadProgress = 0
+        downloadError = null
+        scope.launch {
+            val res = withContext(Dispatchers.IO) {
+                AudioLibraryManager.downloadPack(pack, repo.systemDir) { pct ->
+                    downloadProgress = pct
+                }
+            }
+            downloadingId = null
+            if (res.isSuccess) {
+                refreshTick++
+                onUpdateSettings(settings.copy(defaultSoundfontName = pack.fileName))
+            } else {
+                downloadError = "${Localization.androidString("and.audio.dlError")} (${res.exceptionOrNull()?.message ?: ""})"
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -91,9 +128,18 @@ fun SettingsScreen(
                     StylusAndAudioCard(
                         modifier = Modifier.weight(1f),
                         settings = settings,
+                        repo = repo,
                         hasMt32Roms = hasMt32Roms,
-                        soundfontCount = soundfontCount,
-                        onUpdateSettings = onUpdateSettings
+                        activeSf2 = activeSf2,
+                        refreshTick = refreshTick,
+                        downloadingId = downloadingId,
+                        downloadProgress = downloadProgress,
+                        downloadError = downloadError,
+                        onUpdateSettings = onUpdateSettings,
+                        onSelectSoundfont = { fileName ->
+                            onUpdateSettings(settings.copy(defaultSoundfontName = fileName))
+                        },
+                        onDownloadPack = ::startDownload
                     )
                 }
             } else {
@@ -105,9 +151,18 @@ fun SettingsScreen(
                 StylusAndAudioCard(
                     modifier = Modifier.fillMaxWidth(),
                     settings = settings,
+                    repo = repo,
                     hasMt32Roms = hasMt32Roms,
-                    soundfontCount = soundfontCount,
-                    onUpdateSettings = onUpdateSettings
+                    activeSf2 = activeSf2,
+                    refreshTick = refreshTick,
+                    downloadingId = downloadingId,
+                    downloadProgress = downloadProgress,
+                    downloadError = downloadError,
+                    onUpdateSettings = onUpdateSettings,
+                    onSelectSoundfont = { fileName ->
+                        onUpdateSettings(settings.copy(defaultSoundfontName = fileName))
+                    },
+                    onDownloadPack = ::startDownload
                 )
             }
         }
@@ -223,9 +278,16 @@ private fun AppearanceAndLibraryCard(
 private fun StylusAndAudioCard(
     modifier: Modifier,
     settings: AppSettings,
+    repo: LibraryRepository,
     hasMt32Roms: Boolean,
-    soundfontCount: Int,
-    onUpdateSettings: (AppSettings) -> Unit
+    activeSf2: String?,
+    refreshTick: Int,
+    downloadingId: String?,
+    downloadProgress: Int,
+    downloadError: String?,
+    onUpdateSettings: (AppSettings) -> Unit,
+    onSelectSoundfont: (String) -> Unit,
+    onDownloadPack: (SoundfontPack) -> Unit
 ) {
     val p = LocalFlatPalette.current
     Column(
@@ -275,16 +337,117 @@ private fun StylusAndAudioCard(
             )
         }
         HorizontalDivider(thickness = 0.5.dp, color = p.borderSubtle)
-        Row(
+
+        // Banques audio MIDI (.SF2) embarquées et téléchargeables
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(Localization.t("settings.audio.soundfonts"), color = p.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text("$soundfontCount .SF2", color = p.textMuted, fontSize = 11.sp)
+            Text(
+                Localization.t("settings.audio.soundfonts"),
+                color = p.text,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (downloadError != null) {
+                Text(downloadError, color = p.danger, fontSize = 11.sp)
+            }
+            for (pack in AudioLibraryManager.catalog) {
+                val installed = remember(refreshTick, pack.fileName) {
+                    AudioLibraryManager.isInstalled(pack, repo.systemDir)
+                }
+                val isActive = installed && activeSf2.equals(pack.fileName, ignoreCase = true)
+                val isDownloading = downloadingId == pack.id
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(p.bg)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "${pack.title} · ${pack.sizeLabel}",
+                            color = p.text,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            Localization.androidString(pack.descKey),
+                            color = p.textMuted,
+                            fontSize = 10.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    when {
+                        isDownloading -> {
+                            Text(
+                                "$downloadProgress %",
+                                color = p.accentText,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                        isActive -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(p.accent)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    Localization.androidString("and.audio.active"),
+                                    color = p.onAccent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        installed -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(p.ctl)
+                                    .clickable { onSelectSoundfont(pack.fileName) }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    Localization.androidString("and.audio.use"),
+                                    color = p.text,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        else -> {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(p.ctl)
+                                    .clickable(enabled = downloadingId == null) { onDownloadPack(pack) }
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    Localization.androidString("and.audio.download"),
+                                    color = p.accentText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

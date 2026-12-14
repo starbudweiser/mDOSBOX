@@ -5,6 +5,7 @@ dist/
 mDOSBOX.app/
 mDOSBOX Dev.app/
 Resources/dosbox-staging/
+Resources/SoundFonts/
 *.xcuserstate
 android/.gradle/
 android/.idea/
@@ -13,5 +14,6 @@ android/build/
 android/app/build/
 android/app/.cxx/
 android/app/src/main/jniLibs/
+android/app/src/main/assets/soundfonts/
 *.jks
 *.keystore

@@ -26,11 +26,13 @@ object EngineBridge {
     external fun nativeGetLogs(): String
 
     fun ensureCoreLoaded(context: Context, repo: LibraryRepository): Boolean {
+        repo.ensureBundledSoundfont()
         val corePath = File(context.applicationInfo.nativeLibraryDir, "libdosbox_pure.so").absolutePath
         return nativeLoadCore(corePath, repo.systemDir.absolutePath, repo.savesDir.absolutePath)
     }
 
-    fun applyGameOptions(game: GameProfile, repo: LibraryRepository) {
+    fun applyGameOptions(game: GameProfile, repo: LibraryRepository, preferredSoundfont: String = "") {
+        repo.ensureBundledSoundfont()
         val cycles = game.cpuCycles.trim().lowercase()
         val pureCycles = when {
             cycles.isEmpty() || cycles == "auto" -> "auto"
@@ -50,9 +52,10 @@ object EngineBridge {
             if (game.inputMode == InputControlMode.STYLUS_DIRECT) "direct" else "pad"
         )
 
+        val sf2 = repo.selectedSoundfont(preferredSoundfont)
         val midiVal = when (game.midiSynth) {
-            MidiSynth.MT32 -> if (repo.hasMt32Roms()) "mt32" else "none"
-            MidiSynth.FLUIDSYNTH -> repo.listSoundfonts().firstOrNull()?.name ?: "none"
+            MidiSynth.MT32 -> if (repo.hasMt32Roms()) "mt32" else (sf2?.name ?: "none")
+            MidiSynth.FLUIDSYNTH -> sf2?.name ?: "none"
             MidiSynth.NONE -> "none"
         }
         nativeSetOption("dosbox_pure_midi", midiVal)

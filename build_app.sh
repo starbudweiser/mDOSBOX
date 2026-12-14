@@ -33,9 +33,12 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/mDOSBOX"
 chmod +x "$APP/Contents/MacOS/mDOSBOX"
 
-# Ressources locales (Locales + Database)
+# Ressources locales (Locales + Database + SoundFont GM embarqué)
 cp -R Sources/mDOSBOXCore/Resources/Locales "$APP/Contents/Resources/Locales"
 cp -R Sources/mDOSBOXCore/Resources/Database "$APP/Contents/Resources/Database"
+if [ -d Resources/SoundFonts ]; then
+  cp -R Resources/SoundFonts "$APP/Contents/Resources/SoundFonts"
+fi
 if [ -d "$BUNDLE_RES" ]; then
   cp -R "$BUNDLE_RES" "$APP/Contents/Resources/"
 fi

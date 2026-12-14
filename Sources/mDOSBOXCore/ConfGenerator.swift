@@ -13,7 +13,8 @@ public enum ConfGenerator {
         for game: GameProfile,
         capturesDir: URL,
         mt32RomsDir: URL,
-        soundfontURL: URL?
+        soundfontURL: URL?,
+        profilesDir: URL = AppPaths.profilesDir
     ) -> String {
         var lines: [String] = []
         lines.append("# Généré par mDOSBOX pour \(game.title)")
@@ -159,9 +160,20 @@ public enum ConfGenerator {
         }
         lines.append("")
 
+        let expandedFolder = AppPaths.expandTilde(game.folderPath)
+        let gameFolderURL = URL(fileURLWithPath: expandedFolder, isDirectory: true)
+        let hasUltrasnd = AudioLibraryManager.hasUltrasndDirectory(in: gameFolderURL)
+        let enableGus = game.soundCard == .gus || hasUltrasnd
+
         // [gus]
         lines.append("[gus]")
-        lines.append("gus               = \(game.soundCard == .gus ? "true" : "false")")
+        lines.append("gus               = \(enableGus ? "true" : "false")")
+        if enableGus {
+            lines.append("gusbase           = 240")
+            lines.append("gusirq            = 5")
+            lines.append("gusdma            = 3")
+            lines.append("ultradir          = C:\\ULTRASND")
+        }
         lines.append("")
 
         // [joystick]
@@ -170,19 +182,34 @@ public enum ConfGenerator {
         lines.append("timed             = true")
         lines.append("")
 
+        let midiAvailable = game.midiSynth != .none
+        let sierraCfgDir = AudioLibraryManager.prepareSierraResourceCfgIfNeeded(
+            gameFolder: gameFolderURL,
+            executable: game.executable,
+            midiAvailable: midiAvailable,
+            profilesDir: profilesDir,
+            gameID: game.id
+        )
+
         // [autoexec]
         lines.append("[autoexec]")
         let volClamped = max(0, min(100, game.volume))
         if volClamped != 100 {
             lines.append("mixer master \(volClamped):\(volClamped) /noshow")
         }
-        let expandedFolder = AppPaths.expandTilde(game.folderPath)
         lines.append("mount c \"\(expandedFolder)\"")
         if let cdPath = game.cdImagePath, !cdPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let expandedCD = AppPaths.expandTilde(cdPath)
             lines.append("imgmount d \"\(expandedCD)\" -t iso")
         }
+        if let cfgDir = sierraCfgDir {
+            lines.append("mount e \"\(cfgDir.path)\"")
+        }
         lines.append("c:")
+        if enableGus {
+            lines.append("set ULTRASND=240,3,3,5,5")
+            lines.append("set ULTRADIR=C:\\ULTRASND")
+        }
 
         let rawExe = game.executable
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -202,7 +229,8 @@ public enum ConfGenerator {
                 exeFile = rawExe
             }
 
-            let args = game.arguments.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawArgs = game.arguments.trimmingCharacters(in: .whitespacesAndNewlines)
+            let args = rawArgs.isEmpty && sierraCfgDir != nil ? "E:\\RESOURCE.CFG" : rawArgs
             let isBatch = exeFile.lowercased().hasSuffix(".bat")
             let prefix = isBatch ? "call " : ""
             if args.isEmpty {

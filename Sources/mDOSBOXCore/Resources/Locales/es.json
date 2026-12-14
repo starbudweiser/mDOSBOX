@@ -234,6 +234,13 @@
   "settings.audio.noneSf2": "Sin SoundFont (.SF2)",
   "settings.audio.addSf2": "Añadir un SoundFont .SF2",
   "settings.audio.importSf2": "Importar .SF2…",
+  "settings.audio.packs": "Bancos de audio MIDI (.SF2)",
+  "settings.audio.download": "Descargar",
+  "settings.audio.active": "Activo",
+  "settings.audio.use": "Usar",
+  "settings.audio.pack.timgm": "Banco General MIDI ligero incluido por defecto",
+  "settings.audio.pack.generaluser": "Banco Roland SC-55 / GS de alta fidelidad",
+  "settings.audio.pack.fluidr3": "Banco sinfónico General MIDI completo",
 
   "upd.group": "Actualizaciones de mDOSBOX",
   "upd.auto": "Instalar automáticamente",

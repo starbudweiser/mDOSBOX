@@ -37,6 +37,9 @@ public final class EngineManager: ObservableObject {
     @Published public private(set) var lastError: String?
     @Published public private(set) var mt32RomFiles: [String] = []
     @Published public private(set) var soundfontFiles: [URL] = []
+    @Published public private(set) var downloadingPackID: String?
+    @Published public private(set) var downloadProgress: Double = 0
+    @Published public private(set) var downloadError: String?
 
     private var activeProcess: Process?
     private var activeSessionStart: Date?
@@ -102,6 +105,7 @@ public final class EngineManager: ObservableObject {
 
     public func refreshAudioAssets() {
         try? AppPaths.ensureDirectories()
+        AudioLibraryManager.ensureBundledSoundfont()
         let fm = FileManager.default
         if let items = try? fm.contentsOfDirectory(atPath: AppPaths.mt32RomsDir.path) {
             mt32RomFiles = items.filter { $0.lowercased().hasSuffix(".rom") }.sorted()
@@ -120,10 +124,85 @@ public final class EngineManager: ObservableObject {
 
     public func selectedSoundfontURL(preferredName: String) -> URL? {
         if !preferredName.isEmpty,
-           let match = soundfontFiles.first(where: { $0.lastPathComponent == preferredName }) {
+           let match = soundfontFiles.first(where: { $0.lastPathComponent.caseInsensitiveCompare(preferredName) == .orderedSame }) {
             return match
         }
-        return soundfontFiles.first
+        return soundfontFiles.first(where: { $0.lastPathComponent.caseInsensitiveCompare("GeneralUser-GS.sf2") == .orderedSame })
+            ?? soundfontFiles.first(where: { $0.lastPathComponent.caseInsensitiveCompare(AudioLibraryManager.bundledSF2Name) == .orderedSame })
+            ?? soundfontFiles.first
+    }
+
+    public func isSoundfontInstalled(_ pack: SoundfontPack) -> Bool {
+        soundfontFiles.contains { $0.lastPathComponent.caseInsensitiveCompare(pack.fileName) == .orderedSame }
+    }
+
+    public func downloadSoundfont(pack: SoundfontPack, onInstalled: (@MainActor (String) -> Void)? = nil) {
+        guard downloadingPackID == nil else { return }
+        downloadingPackID = pack.id
+        downloadProgress = 0
+        downloadError = nil
+
+        Task {
+            do {
+                try AppPaths.ensureDirectories()
+                var req = URLRequest(url: pack.downloadURL)
+                req.setValue("mDOSBOX-macOS/1.0", forHTTPHeaderField: "User-Agent")
+                req.timeoutInterval = 60
+
+                let (bytes, response) = try await URLSession.shared.bytes(for: req)
+                guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+                    throw URLError(.badServerResponse)
+                }
+                let expected = http.expectedContentLength
+                let dest = AppPaths.soundfontsDir.appendingPathComponent(pack.fileName)
+                let tmp = AppPaths.soundfontsDir.appendingPathComponent("\(pack.fileName).part")
+                let fm = FileManager.default
+                try? fm.removeItem(at: tmp)
+                fm.createFile(atPath: tmp.path, contents: nil)
+                let handle = try FileHandle(forWritingTo: tmp)
+                var received: Int64 = 0
+                var chunk: [UInt8] = []
+                chunk.reserveCapacity(65_536)
+
+                do {
+                    for try await byte in bytes {
+                        chunk.append(byte)
+                        if chunk.count >= 65_536 {
+                            try handle.write(contentsOf: chunk)
+                            received += Int64(chunk.count)
+                            chunk.removeAll(keepingCapacity: true)
+                            if expected > 0 {
+                                let p = min(1.0, Double(received) / Double(expected))
+                                self.downloadProgress = p
+                            }
+                        }
+                    }
+                    if !chunk.isEmpty {
+                        try handle.write(contentsOf: chunk)
+                        received += Int64(chunk.count)
+                    }
+                    try handle.close()
+                } catch {
+                    try? handle.close()
+                    try? fm.removeItem(at: tmp)
+                    throw error
+                }
+
+                guard AudioLibraryManager.isValidSoundfont(at: tmp) else {
+                    try? fm.removeItem(at: tmp)
+                    throw URLError(.cannotDecodeContentData)
+                }
+                if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
+                try fm.moveItem(at: tmp, to: dest)
+                self.downloadProgress = 1.0
+                self.downloadingPackID = nil
+                self.refreshAudioAssets()
+                onInstalled?(pack.fileName)
+            } catch {
+                self.downloadingPackID = nil
+                self.downloadError = error.localizedDescription
+            }
+        }
     }
 
     public func importMt32Roms(from urls: [URL]) throws {

@@ -352,4 +352,56 @@ final class mDOSBOXCoreTests: XCTestCase {
         XCTAssertFalse(VersionCompare.isNewer("1.0.0", than: "1.0.0"))
         XCTAssertFalse(VersionCompare.isNewer("0.9.9", than: "1.0.0"))
     }
+
+    func testSierraResourceCfgRepairAndUltrasndAutoConfig() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mdosbox-audio-\(UUID().uuidString)")
+        let gkDir = tmp.appendingPathComponent("Gabriel Knight")
+        let profilesDir = tmp.appendingPathComponent("profiles")
+        try FileManager.default.createDirectory(at: gkDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: gkDir.appendingPathComponent("ULTRASND"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: profilesDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let origCfg = "directory = \\SIERRA\\GKCD\r\ncmd = GKCD\r\nmouseDrv = none\r\n"
+        try origCfg.write(to: gkDir.appendingPathComponent("RESOURCE.CFG"), atomically: true, encoding: .utf8)
+        for drv in ["VESA.DRV", "GENMIDI.DRV", "DACBLAST.DRV"] {
+            try Data([0]).write(to: gkDir.appendingPathComponent(drv))
+        }
+
+        let game = GameProfile(
+            title: "Gabriel Knight: Sins of the Fathers",
+            folderPath: gkDir.path,
+            executable: "SIERRA.EXE",
+            soundCard: .sb16,
+            midiSynth: .fluidsynth
+        )
+
+        let conf = ConfGenerator.generate(
+            for: game,
+            capturesDir: tmp.appendingPathComponent("caps"),
+            mt32RomsDir: tmp.appendingPathComponent("roms"),
+            soundfontURL: nil,
+            profilesDir: profilesDir
+        )
+
+        XCTAssertTrue(conf.contains("gus               = true"))
+        XCTAssertTrue(conf.contains("gusirq            = 5"))
+        XCTAssertTrue(conf.contains("mount e \""))
+        XCTAssertTrue(conf.contains("SIERRA.EXE E:\\RESOURCE.CFG"))
+
+        // Vérifie que l'original n'a pas été modifié
+        let unchanged = try String(contentsOf: gkDir.appendingPathComponent("RESOURCE.CFG"), encoding: .utf8)
+        XCTAssertEqual(unchanged, origCfg)
+
+        // Vérifie le fichier réparé dans profilesDir
+        let safeID = String(game.id.uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(8))
+        let repaired = try String(
+            contentsOf: profilesDir.appendingPathComponent("sierra_\(safeID)/RESOURCE.CFG"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(repaired.contains("directory = ."))
+        XCTAssertTrue(repaired.contains("videoDrv = VESA.DRV"))
+        XCTAssertTrue(repaired.contains("soundDrv = GENMIDI.DRV"))
+        XCTAssertTrue(repaired.contains("audioDrv = DACBLAST.DRV"))
+    }
 }

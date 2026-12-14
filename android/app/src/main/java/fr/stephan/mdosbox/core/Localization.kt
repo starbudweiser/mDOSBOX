@@ -87,7 +87,15 @@ object Localization {
             "and.landscape" to "Paysage verrouillé",
             "and.addHint" to "Placez vos dossiers DOS ou .ZIP dans votre dossier DOS puis scannez, ou ajoutez un chemin.",
             "and.dosFolder" to "Dossier des jeux DOS",
-            "and.backLibrary" to "← Bibliothèque"
+            "and.backLibrary" to "← Bibliothèque",
+            "and.audio.download" to "Télécharger",
+            "and.audio.active" to "Actif",
+            "and.audio.use" to "Utiliser",
+            "and.audio.included" to "Inclus",
+            "and.audio.dlError" to "Échec du téléchargement",
+            "and.audio.pack.timgm" to "Banque GM légère incluse d'office",
+            "and.audio.pack.generaluser" to "Banque Roland SC-55 / GS haute fidélité",
+            "and.audio.pack.fluidr3" to "Banque symphonique General MIDI complète"
         )
         val en = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · PW510 Stylus ready",
@@ -121,7 +129,15 @@ object Localization {
             "and.landscape" to "Landscape locked",
             "and.addHint" to "Copy your DOS folders or .ZIP files into your DOS folder and tap Scan.",
             "and.dosFolder" to "DOS Games Folder",
-            "and.backLibrary" to "← Library"
+            "and.backLibrary" to "← Library",
+            "and.audio.download" to "Download",
+            "and.audio.active" to "Active",
+            "and.audio.use" to "Use",
+            "and.audio.included" to "Bundled",
+            "and.audio.dlError" to "Download failed",
+            "and.audio.pack.timgm" to "Lightweight GM bank bundled by default",
+            "and.audio.pack.generaluser" to "High-fidelity Roland SC-55 / GS bank",
+            "and.audio.pack.fluidr3" to "Full symphonic General MIDI bank"
         )
         val es = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · Lápiz PW510 listo",
@@ -155,7 +171,15 @@ object Localization {
             "and.landscape" to "Horizontal bloqueado",
             "and.addHint" to "Coloca tus carpetas DOS o .ZIP en tu carpeta DOS y pulsa Escanear.",
             "and.dosFolder" to "Carpeta de juegos DOS",
-            "and.backLibrary" to "← Biblioteca"
+            "and.backLibrary" to "← Biblioteca",
+            "and.audio.download" to "Descargar",
+            "and.audio.active" to "Activo",
+            "and.audio.use" to "Usar",
+            "and.audio.included" to "Incluido",
+            "and.audio.dlError" to "Error de descarga",
+            "and.audio.pack.timgm" to "Banco GM ligero incluido por defecto",
+            "and.audio.pack.generaluser" to "Banco Roland SC-55 / GS de alta fidelidad",
+            "and.audio.pack.fluidr3" to "Banco sinfónico General MIDI completo"
         )
         val it = mapOf(
             "and.stylus.ready" to "DOSBox Pure · ARM64 · Stilo PW510 pronto",
@@ -189,7 +213,15 @@ object Localization {
             "and.landscape" to "Orizzontale bloccato",
             "and.addHint" to "Copia le cartelle DOS o i .ZIP nella cartella DOS e tocca Scansiona.",
             "and.dosFolder" to "Cartella giochi DOS",
-            "and.backLibrary" to "← Libreria"
+            "and.backLibrary" to "← Libreria",
+            "and.audio.download" to "Scarica",
+            "and.audio.active" to "Attivo",
+            "and.audio.use" to "Usa",
+            "and.audio.included" to "Incluso",
+            "and.audio.dlError" to "Download non riuscito",
+            "and.audio.pack.timgm" to "Banco GM leggero incluso di serie",
+            "and.audio.pack.generaluser" to "Banco Roland SC-55 / GS ad alta fedeltà",
+            "and.audio.pack.fluidr3" to "Banco sinfonico General MIDI completo"
         )
         val table = when (currentLanguage) {
             "fr" -> fr

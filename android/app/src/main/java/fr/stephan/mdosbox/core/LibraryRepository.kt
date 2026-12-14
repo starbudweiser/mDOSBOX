@@ -35,7 +35,8 @@ class LibraryRepository(private val context: Context) {
                 autoScanDosFolder = o.optBoolean("autoScanDosFolder", true),
                 stylusHoverEnabled = o.optBoolean("stylusHoverEnabled", true),
                 stylusButtonRightClick = o.optBoolean("stylusButtonRightClick", true),
-                defaultShader = ShaderMode.fromKey(o.optString("defaultShader", "crtAuto"))
+                defaultShader = ShaderMode.fromKey(o.optString("defaultShader", "crtAuto")),
+                defaultSoundfontName = o.optString("defaultSoundfontName", "")
             )
         } catch (_: Exception) {
             AppSettings(dosRootPath = fallbackRoot)
@@ -51,6 +52,7 @@ class LibraryRepository(private val context: Context) {
             put("stylusHoverEnabled", s.stylusHoverEnabled)
             put("stylusButtonRightClick", s.stylusButtonRightClick)
             put("defaultShader", s.defaultShader.key)
+            put("defaultSoundfontName", s.defaultSoundfontName)
         }
         settingsFile.writeText(o.toString(2))
     }
@@ -140,11 +142,27 @@ class LibraryRepository(private val context: Context) {
             ("CM32L_CONTROL.ROM" in names && "CM32L_PCM.ROM" in names)
     }
 
+    fun ensureBundledSoundfont() {
+        AudioLibraryManager.ensureBundledSoundfont(context, systemDir)
+    }
+
     fun listSoundfonts(): List<File> {
+        ensureBundledSoundfont()
         return systemDir.listFiles()
-            ?.filter { it.extension.equals("sf2", ignoreCase = true) }
+            ?.filter { it.extension.equals("sf2", ignoreCase = true) && it.length() > 1024 }
             ?.sortedBy { it.name.lowercase() }
             .orEmpty()
+    }
+
+    fun selectedSoundfont(preferredName: String = ""): File? {
+        val all = listSoundfonts()
+        if (all.isEmpty()) return null
+        if (preferredName.isNotBlank()) {
+            all.firstOrNull { it.name.equals(preferredName, ignoreCase = true) }?.let { return it }
+        }
+        return all.firstOrNull { it.name.equals("GeneralUser-GS.sf2", ignoreCase = true) }
+            ?: all.firstOrNull { it.name.equals(AudioLibraryManager.BUNDLED_SF2, ignoreCase = true) }
+            ?: all.first()
     }
 
     /**
@@ -219,6 +237,18 @@ class LibraryRepository(private val context: Context) {
             sb.appendLine("gusdma=3")
             sb.appendLine("ultradir=C:\\ULTRASND")
         }
+        val midiAvailable = game.midiSynth != MidiSynth.NONE && (
+            (game.midiSynth == MidiSynth.MT32 && hasMt32Roms()) ||
+                listSoundfonts().isNotEmpty()
+            )
+        val sierraCfgDir = AudioLibraryManager.prepareSierraResourceCfgIfNeeded(
+            gameFolder = src,
+            executable = game.executable,
+            midiAvailable = midiAvailable,
+            profilesDir = profilesDir,
+            gameId = game.id
+        )
+
         sb.appendLine("[autoexec]")
         sb.appendLine("@echo off")
         sb.appendLine("mount c \"${src.absolutePath}\"")
@@ -227,6 +257,9 @@ class LibraryRepository(private val context: Context) {
         }
         if (cdImage != null) {
             sb.appendLine("imgmount d \"${cdImage.absolutePath}\" -t iso")
+        }
+        if (sierraCfgDir != null) {
+            sb.appendLine("mount e \"${sierraCfgDir.absolutePath}\"")
         }
         sb.appendLine("c:")
         if (hasUltrasnd) {
@@ -244,7 +277,9 @@ class LibraryRepository(private val context: Context) {
                 rawExe
             }
             val prefix = if (fileName.lowercase().endsWith(".bat")) "call " else ""
-            val args = game.arguments.trim()
+            val args = game.arguments.trim().ifEmpty {
+                if (sierraCfgDir != null) "E:\\RESOURCE.CFG" else ""
+            }
             if (args.isEmpty()) sb.appendLine("$prefix$fileName")
             else sb.appendLine("$prefix$fileName $args")
         }

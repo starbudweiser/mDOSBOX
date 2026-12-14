@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         repo = LibraryRepository(this)
+        repo.ensureBundledSoundfont()
         db = GameDatabase.loadFromAssets(this)
 
         val initialSettings = repo.loadSettings()
@@ -68,8 +69,7 @@ class MainActivity : ComponentActivity() {
                 if (showSettings) {
                     SettingsScreen(
                         settings = settings,
-                        hasMt32Roms = repo.hasMt32Roms(),
-                        soundfontCount = repo.listSoundfonts().size,
+                        repo = repo,
                         onUpdateSettings = { updated ->
                             settings = updated
                             repo.saveSettings(updated)

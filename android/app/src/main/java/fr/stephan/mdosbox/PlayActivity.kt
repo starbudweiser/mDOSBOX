@@ -68,7 +68,7 @@ class PlayActivity : ComponentActivity() {
                 var toastText by remember { mutableStateOf<String?>(null) }
 
                 LaunchedEffect(gameId) {
-                    startEmulationAsync(game) { err ->
+                    startEmulationAsync(game, settings.defaultSoundfontName) { err ->
                         toastText = err
                     }
                 }
@@ -223,13 +223,13 @@ class PlayActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    private fun startEmulationAsync(game: GameProfile?, onError: (String) -> Unit) {
+    private fun startEmulationAsync(game: GameProfile?, preferredSoundfont: String, onError: (String) -> Unit) {
         if (!running.compareAndSet(false, true)) return
         emuThread = Thread {
             val loaded = EngineBridge.ensureCoreLoaded(this, repo)
             val started = if (loaded) {
                 if (game != null) {
-                    EngineBridge.applyGameOptions(game, repo)
+                    EngineBridge.applyGameOptions(game, repo, preferredSoundfont)
                     val target = repo.prepareLaunchTarget(game)
                     EngineBridge.nativeStartGame(target.absolutePath)
                 } else {

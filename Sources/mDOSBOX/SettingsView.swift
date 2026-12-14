@@ -314,7 +314,10 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.textMuted)
                     } else {
                         Picker("", selection: Binding(
-                            get: { store.settings.defaultSoundfontName },
+                            get: {
+                                engine.selectedSoundfontURL(preferredName: store.settings.defaultSoundfontName)?
+                                    .lastPathComponent ?? ""
+                            },
                             set: { newVal in
                                 store.settings.defaultSoundfontName = newVal
                                 store.saveSettings()
@@ -330,6 +333,59 @@ struct SettingsView: View {
                 }
 
                 Divider().overlay(Theme.borderSubtle)
+
+                ForEach(AudioLibraryManager.catalog) { pack in
+                    let installed = engine.isSoundfontInstalled(pack)
+                    let activeName = engine.selectedSoundfontURL(preferredName: store.settings.defaultSoundfontName)?.lastPathComponent
+                    let isActive = installed && activeName?.caseInsensitiveCompare(pack.fileName) == .orderedSame
+                    let isDownloading = engine.downloadingPackID == pack.id
+
+                    settingsRow(
+                        title: "\(pack.title) · \(pack.sizeLabel)",
+                        subtitle: L(pack.descKey)
+                    ) {
+                        if isDownloading {
+                            Text("\(Int(engine.downloadProgress * 100)) %")
+                                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(Theme.accentText)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
+                                .background(RoundedRectangle(cornerRadius: roundness.buttonRadius).fill(Theme.ctl))
+                        } else if isActive {
+                            Text(L("settings.audio.active"))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Theme.onAccent)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
+                                .background(RoundedRectangle(cornerRadius: roundness.buttonRadius).fill(Theme.accent))
+                        } else if installed {
+                            Button(L("settings.audio.use")) {
+                                store.settings.defaultSoundfontName = pack.fileName
+                                store.saveSettings()
+                            }
+                            .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius, horizontalPadding: 10))
+                        } else {
+                            Button(L("settings.audio.download")) {
+                                engine.downloadSoundfont(pack: pack) { fileName in
+                                    store.settings.defaultSoundfontName = fileName
+                                    store.saveSettings()
+                                }
+                            }
+                            .disabled(engine.downloadingPackID != nil)
+                            .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius, horizontalPadding: 10))
+                        }
+                    }
+                    Divider().overlay(Theme.borderSubtle)
+                }
+
+                if let dlErr = engine.downloadError {
+                    Text(dlErr)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.danger)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                    Divider().overlay(Theme.borderSubtle)
+                }
 
                 settingsRow(title: L("settings.audio.addSf2")) {
                     Button(L("settings.audio.importSf2")) {

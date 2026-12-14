@@ -159,5 +159,6 @@ data class AppSettings(
     val autoScanDosFolder: Boolean = true,
     val stylusHoverEnabled: Boolean = true,
     val stylusButtonRightClick: Boolean = true,
-    val defaultShader: ShaderMode = ShaderMode.CRT_AUTO
+    val defaultShader: ShaderMode = ShaderMode.CRT_AUTO,
+    val defaultSoundfontName: String = ""
 )
