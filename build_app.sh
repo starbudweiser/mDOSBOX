@@ -63,6 +63,10 @@ fi
 SIGN_BIN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_binary.sh"
 if [ -d Resources/dosbox-staging ]; then
   cp -R Resources/dosbox-staging "$APP/Contents/Resources/dosbox-staging"
+  if [ -d Resources/Shaders ]; then
+    mkdir -p "$APP/Contents/Resources/dosbox-staging/Resources/shaders/mdosbox"
+    cp -f Resources/Shaders/*.glsl "$APP/Contents/Resources/dosbox-staging/Resources/shaders/mdosbox/"
+  fi
   xattr -cr "$APP/Contents/Resources/dosbox-staging"
   if [ -x "$SIGN_BIN" ]; then
     for dylib in "$APP/Contents/Resources/dosbox-staging/MacOS/lib"/*.dylib(N); do

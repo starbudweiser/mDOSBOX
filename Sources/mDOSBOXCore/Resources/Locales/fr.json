@@ -108,9 +108,28 @@
   "preset.pentiumSc55": "SVGA + FluidSynth SC-55 (Pentium)",
 
   "shader.crtAuto": "CRT Adaptatif (VGA)",
+  "shader.vgaRestore": "Restauration VGA 24-bit",
+  "shader.gouacheHdr": "Gouache HDR",
+  "shader.hd2dLiving": "HD-2D Lumière Vivante",
+  "shader.gouacheHd2d": "Gouache + HD-2D",
   "shader.crtEasy": "CRT EasyMode",
   "shader.sharp": "Sharp (Pixels nets)",
   "shader.none": "Aucun shader",
+  "scan.folder": "Scanner un dossier…",
+  "scan.result": "%d jeu(x) détecté(s) et auto-configuré(s)",
+  "scan.none": "Aucun nouveau jeu MS-DOS détecté dans ce dossier",
+  "doctor.title": "Docteur DOS",
+  "doctor.clean": "Configuration saine",
+  "ocr.run": "Lire le texte (OCR)",
+  "ocr.title": "Texte extrait (Vision OCR)",
+  "ocr.copy": "Copier",
+  "ocr.empty": "Aucun texte détecté sur cette capture.",
+  "notebook.title": "Carnet d'Enquête",
+  "notebook.placeholder": "Notes, codes, indices ou plans pour ce jeu…",
+  "notebook.saved": "Enregistré",
+  "ost.title": "Enregistrements audio OST (.WAV)",
+  "ost.hint": "En jeu : Ctrl+F6 pour enregistrer la musique en WAV",
+  "ost.empty": "Aucun enregistrement audio pour ce jeu.",
 
   "aspect.authentic": "4:3 authentique",
   "aspect.integer": "Entier (pixel parfait)",
@@ -277,5 +296,7 @@
   "err.zipExtract": "Impossible d'extraire l'archive .ZIP : %@",
   "err.windowsPE": "%@ est un programme Windows (PE), pas MS-DOS. DOSBox Staging ne peut lancer que des jeux MS-DOS.",
   "err.windowsNE": "%@ est un programme Windows 16 bits (NE). Il nécessite Windows 3.1 installé dans DOSBox.",
-  "err.dosboxExit": "DOSBox Staging s'est fermé avec le code %d. Consultez le Journal pour le détail."
+  "err.dosboxExit": "DOSBox Staging s'est fermé avec le code %d. Consultez le Journal pour le détail.",
+  "scan.progress": "Analyse du dossier DOS…",
+  "scan.progress.item": "Analyse : %@…"
 }

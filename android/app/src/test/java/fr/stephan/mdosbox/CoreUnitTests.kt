@@ -3,7 +3,9 @@ package fr.stephan.mdosbox
 import fr.stephan.mdosbox.core.AudioLibraryManager
 import fr.stephan.mdosbox.core.AutoConfigMatch
 import fr.stephan.mdosbox.core.CPUCore
+import fr.stephan.mdosbox.core.DOSDoctor
 import fr.stephan.mdosbox.core.DOSExecutableInspector
+import fr.stephan.mdosbox.core.WavRecorder
 import fr.stephan.mdosbox.core.ExecutableFormat
 import fr.stephan.mdosbox.core.GameDatabase
 import fr.stephan.mdosbox.core.GameProfile
@@ -208,6 +210,30 @@ class CoreUnitTests {
         } finally {
             tmp.deleteRecursively()
             profiles.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun dosDoctorDetectsGusAndWavRecorderWritesValidHeader() {
+        val tmp = Files.createTempDirectory("mdosbox-doc-wav").toFile()
+        try {
+            File(tmp, "ULTRASND").mkdirs()
+            val report = DOSDoctor.diagnoseAndPrepare(tmp, "BLOOD.EXE", true, tmp, "blood", dryRun = true)
+            assertTrue(report.enableGus)
+            assertTrue(report.hasFixes)
+
+            val wav = File(tmp, "ost_test.wav")
+            val rec = WavRecorder(48000, 2)
+            assertTrue(rec.start(wav))
+            rec.writeSamples(shortArrayOf(100, -100, 200, -200), 4)
+            val saved = rec.stop()
+            assertTrue(saved != null && saved.exists())
+            val bytes = wav.readBytes()
+            assertEquals(44 + 8, bytes.size)
+            assertEquals("RIFF", String(bytes.copyOfRange(0, 4)))
+            assertEquals("WAVE", String(bytes.copyOfRange(8, 12)))
+        } finally {
+            tmp.deleteRecursively()
         }
     }
 }

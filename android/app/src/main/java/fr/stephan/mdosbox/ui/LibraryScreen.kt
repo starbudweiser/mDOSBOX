@@ -57,6 +57,8 @@ fun LibraryScreen(
     settings: AppSettings,
     hasStoragePermission: Boolean,
     bannerMessage: String?,
+    isScanning: Boolean = false,
+    scanStatusText: String? = null,
     onSelectGame: (String) -> Unit,
     onFilterChange: (LibraryFilter) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -67,6 +69,7 @@ fun LibraryScreen(
     onDeleteGame: (GameProfile) -> Unit,
     onRequestPermission: () -> Unit,
     onRescan: () -> Unit,
+    onPickAndScanFolder: () -> Unit,
     onOpenSettings: () -> Unit,
     onAddManual: () -> Unit
 ) {
@@ -128,6 +131,10 @@ fun LibraryScreen(
                 )
             }
             FlatActionButton(
+                text = if (isScanning) Localization.androidString("and.scanning.start") else Localization.androidString("and.scanFolder"),
+                onClick = { if (!isScanning) onPickAndScanFolder() }
+            )
+            FlatActionButton(
                 text = "+ ${Localization.t("titlebar.add")}",
                 onClick = onAddManual
             )
@@ -136,6 +143,41 @@ fun LibraryScreen(
                 contentDesc = Localization.t("titlebar.settings"),
                 onClick = onOpenSettings
             )
+        }
+
+        if (isScanning) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(p.panel)
+                    .border(0.8.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = p.accent
+                )
+                Text(
+                    text = scanStatusText ?: Localization.androidString("and.scanning.start"),
+                    color = p.text,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "${games.size}",
+                    color = p.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         if (isLandscape) {
@@ -159,7 +201,8 @@ fun LibraryScreen(
                     onFilterChange = onFilterChange,
                     onSearchChange = onSearchChange,
                     onRequestPermission = onRequestPermission,
-                    onRescan = onRescan
+                    onRescan = onRescan,
+                    onPickAndScanFolder = onPickAndScanFolder
                 )
                 MainDetailPane(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -172,7 +215,8 @@ fun LibraryScreen(
                     onDeleteGame = onDeleteGame,
                     onLaunchPrompt = onLaunchPrompt,
                     onRequestPermission = onRequestPermission,
-                    onRescan = onRescan
+                    onRescan = onRescan,
+                    onPickAndScanFolder = onPickAndScanFolder
                 )
             }
         } else {
@@ -189,7 +233,8 @@ fun LibraryScreen(
                 onLaunch = onLaunch,
                 onAutoConfig = onAutoConfig,
                 onRequestPermission = onRequestPermission,
-                onRescan = onRescan
+                onRescan = onRescan,
+                onPickAndScanFolder = onPickAndScanFolder
             )
         }
     }
@@ -209,7 +254,8 @@ private fun SidebarPane(
     onFilterChange: (LibraryFilter) -> Unit,
     onSearchChange: (String) -> Unit,
     onRequestPermission: () -> Unit,
-    onRescan: () -> Unit
+    onRescan: () -> Unit,
+    onPickAndScanFolder: () -> Unit
 ) {
     val p = LocalFlatPalette.current
     Column(
@@ -366,6 +412,13 @@ private fun SidebarPane(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 onClick = if (hasStoragePermission) onRescan else onRequestPermission
             )
+            if (hasStoragePermission) {
+                FlatActionButton(
+                    text = Localization.androidString("and.scanFolder"),
+                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                    onClick = onPickAndScanFolder
+                )
+            }
         }
     }
 }
@@ -382,7 +435,8 @@ private fun MainDetailPane(
     onDeleteGame: (GameProfile) -> Unit,
     onLaunchPrompt: () -> Unit,
     onRequestPermission: () -> Unit,
-    onRescan: () -> Unit
+    onRescan: () -> Unit,
+    onPickAndScanFolder: () -> Unit
 ) {
     val p = LocalFlatPalette.current
     Column(
@@ -659,7 +713,17 @@ private fun MainDetailPane(
             }
         }
 
-        // Pied de fiche
+        // Pied de fiche (Docteur DOS + Stylet PW510)
+        val doctorReport = remember(game.id, game.path, game.executable, game.midiSynth) {
+            DOSDoctor.diagnoseAndPrepare(
+                gameFolder = java.io.File(game.path),
+                executable = game.executable,
+                midiAvailable = game.midiSynth != MidiSynth.NONE,
+                profilesDir = java.io.File(game.path),
+                gameId = game.id,
+                dryRun = true
+            )
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -672,7 +736,11 @@ private fun MainDetailPane(
         ) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(p.ok))
             Text(
-                Localization.androidString("and.stylus.hint"),
+                text = if (doctorReport.hasFixes) {
+                    "${Localization.androidString("and.doctor")} : ${doctorReport.summary} · ${Localization.androidString("and.stylus.hint")}"
+                } else {
+                    Localization.androidString("and.stylus.hint")
+                },
                 color = p.textMuted,
                 fontSize = 11.5.sp,
                 maxLines = 1,
@@ -696,7 +764,8 @@ private fun PortraitLibraryPane(
     onLaunch: (GameProfile) -> Unit,
     onAutoConfig: (GameProfile) -> Unit,
     onRequestPermission: () -> Unit,
-    onRescan: () -> Unit
+    onRescan: () -> Unit,
+    onPickAndScanFolder: () -> Unit
 ) {
     val p = LocalFlatPalette.current
     Column(

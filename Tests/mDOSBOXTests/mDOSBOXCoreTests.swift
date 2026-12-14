@@ -404,4 +404,43 @@ final class mDOSBOXCoreTests: XCTestCase {
         XCTAssertTrue(repaired.contains("soundDrv = GENMIDI.DRV"))
         XCTAssertTrue(repaired.contains("audioDrv = DACBLAST.DRV"))
     }
+
+    @MainActor
+    func testScanAndAutoConfigureFolderDetectsDosGamesAndSkipsWindowsPE() throws {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mdosbox-scan-\(UUID().uuidString)")
+        let doomDir = tmp.appendingPathComponent("Doom2")
+        let winDir = tmp.appendingPathComponent("WinOnly")
+        try FileManager.default.createDirectory(at: doomDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: winDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        var mz = Data(repeating: 0, count: 64)
+        mz[0] = 0x4D; mz[1] = 0x5A
+        try mz.write(to: doomDir.appendingPathComponent("DOOM2.EXE"))
+        try Data("IWAD".utf8).write(to: doomDir.appendingPathComponent("DOOM2.WAD"))
+
+        var pe = Data(repeating: 0, count: 256)
+        pe[0] = 0x4D; pe[1] = 0x5A; pe[0x18] = 0x40; pe[0x3C] = 0x80
+        pe[0x80] = 0x50; pe[0x81] = 0x45
+        try pe.write(to: winDir.appendingPathComponent("GAME.EXE"))
+
+        let store = LibraryStore(
+            libraryURL: tmp.appendingPathComponent("lib.json"),
+            settingsURL: tmp.appendingPathComponent("set.json")
+        )
+        let added1 = store.scanAndAutoConfigureFolder(at: tmp, hasMt32Roms: false)
+        XCTAssertEqual(added1, 1)
+        XCTAssertEqual(store.games.first?.title, "DOOM II: Hell on Earth")
+
+        // Second scan : aucun doublon
+        let added2 = store.scanAndAutoConfigureFolder(at: tmp, hasMt32Roms: false)
+        XCTAssertEqual(added2, 0)
+        XCTAssertEqual(store.games.count, 1)
+
+        // Vérifie les chemins de shaders personnalisés mDOSBOX
+        XCTAssertEqual(GLShader.vgaRestore.dosboxValue, "mdosbox/vga-restore")
+        XCTAssertEqual(GLShader.gouacheHdr.dosboxValue, "mdosbox/gouache-hdr")
+        XCTAssertEqual(GLShader.hd2dLiving.dosboxValue, "mdosbox/hd2d-living")
+        XCTAssertEqual(GLShader.gouacheHd2d.dosboxValue, "mdosbox/gouache-hd2d")
+    }
 }

@@ -20,6 +20,8 @@ struct MainView: View {
     @State private var showAddSheet: Bool = false
     @State private var pendingImportURL: URL?
     @State private var autoConfigBanner: String?
+    @State private var isScanning: Bool = false
+    @State private var scanStatusText: String?
     @State private var mediaCounts: (images: Int, videos: Int) = (0, 0)
 
     private var roundness: RoundnessLevel { store.settings.roundness }
@@ -95,6 +97,23 @@ struct MainView: View {
                             Text(L("titlebar.prompt"))
                         }
                     }
+                    .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius))
+
+                    Button {
+                        pickAndScanFolder()
+                    } label: {
+                        HStack(spacing: 5) {
+                            if isScanning {
+                                ProgressView()
+                                    .controlSize(.mini)
+                            } else {
+                                Image(systemName: "folder.badge.magnifyingglass")
+                                    .font(.system(size: 11.5, weight: .semibold))
+                            }
+                            Text(isScanning ? L("scan.progress") : L("scan.folder"))
+                        }
+                    }
+                    .disabled(isScanning)
                     .buttonStyle(FlatButtonStyle(.secondary, height: 26, radius: roundness.buttonRadius))
 
                     Button {
@@ -492,7 +511,19 @@ struct MainView: View {
             .flatSurface(fill: Theme.card, radius: roundness.cardRadius)
 
             // Retour discret d'erreur ou de Config Auto
-            if let err = engine.lastError {
+            if isScanning {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text(scanStatusText ?? L("scan.progress"))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .flatSurface(fill: Theme.card, radius: roundness.buttonRadius)
+            } else if let err = engine.lastError {
                 HStack(spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(Theme.danger)
@@ -531,16 +562,33 @@ struct MainView: View {
             }
             .frame(maxHeight: .infinity)
 
-            // Pied de fiche
+            // Pied de fiche (Manette + Captures + Docteur DOS)
+            let doctor = DOSDoctor.diagnoseAndPrepare(
+                gameFolder: URL(fileURLWithPath: AppPaths.expandTilde(game.folderPath), isDirectory: true),
+                executable: game.executable,
+                midiAvailable: game.midiSynth != .none,
+                profilesDir: AppPaths.profilesDir,
+                gameID: game.id,
+                dryRun: true
+            )
             HStack(spacing: 12) {
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     HStack(spacing: 6) {
                         Circle().fill(Theme.ok).frame(width: 7, height: 7)
-                        Text(L("foot.controller"))
-                            .foregroundStyle(Theme.textMuted)
-                        Text(L("foot.controller.ready"))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Theme.text)
+                        if doctor.hasFixes {
+                            Text(L("doctor.title") + " :")
+                                .foregroundStyle(Theme.textMuted)
+                            Text(doctor.summary)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Theme.accentText)
+                                .lineLimit(1)
+                        } else {
+                            Text(L("foot.controller"))
+                                .foregroundStyle(Theme.textMuted)
+                            Text(L("foot.controller.ready"))
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Theme.text)
+                        }
                     }
                     HStack(spacing: 6) {
                         Text(L("foot.captures"))
@@ -855,6 +903,11 @@ struct MainView: View {
                 }
                 .buttonStyle(FlatButtonStyle(.primary, height: 34, radius: roundness.buttonRadius, horizontalPadding: 16))
 
+                Button(L("scan.folder")) {
+                    pickAndScanFolder()
+                }
+                .buttonStyle(FlatButtonStyle(.secondary, height: 34, radius: roundness.buttonRadius, horizontalPadding: 14))
+
                 Button(L("welcome.openPrompt")) {
                     launchPrompt()
                 }
@@ -948,6 +1001,11 @@ struct MainView: View {
         let shouldHide = store.settings.hideOnLaunch
         engine.launch(game: game, settings: store.settings) { seconds in
             store.recordSession(gameID: game.id, durationSeconds: seconds)
+            if seconds >= 30 {
+                Task.detached(priority: .utility) {
+                    MediaAndSavesManager.createAutoSnapshot(for: game)
+                }
+            }
             refreshMediaCounts()
             if shouldHide {
                 NSApp.unhide(nil)
@@ -956,6 +1014,29 @@ struct MainView: View {
         }
         if shouldHide && engine.isBusy {
             NSApp.hide(nil)
+        }
+    }
+
+    private func pickAndScanFolder() {
+        guard !isScanning else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = L("scan.folder")
+        if panel.runModal() == .OK, let url = panel.url {
+            isScanning = true
+            scanStatusText = L("scan.progress")
+            autoConfigBanner = nil
+            let hasMt32 = engine.hasMt32Roms
+            Task {
+                let added = await store.scanAndAutoConfigureFolderAsync(at: url, hasMt32Roms: hasMt32) { itemName in
+                    scanStatusText = L("scan.progress.item", itemName)
+                }
+                isScanning = false
+                scanStatusText = nil
+                autoConfigBanner = added > 0 ? L("scan.result", added) : L("scan.none")
+            }
         }
     }
 

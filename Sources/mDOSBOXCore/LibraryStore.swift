@@ -158,8 +158,153 @@ public final class LibraryStore: ObservableObject {
         return match
     }
 
+    /// Scanne un dossier sélectionné (sous-dossiers ou jeu direct), ajoute tous les jeux MS-DOS
+    /// compatibles détectés (en ignorant les binaires Windows PE/NE et les doublons) et applique Config Auto.
+    @discardableResult
+    public func scanAndAutoConfigureFolder(at rootURL: URL, hasMt32Roms: Bool) -> Int {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: rootURL.path, isDirectory: &isDir), isDir.boolValue else { return 0 }
+
+        var knownPaths = Set(games.map { AppPaths.expandTilde($0.folderPath) })
+        var candidateFolders: [URL] = []
+
+        if let children = try? fm.contentsOfDirectory(
+            at: rootURL,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) {
+            let subdirs = children
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+                .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+            for dir in subdirs {
+                let name = dir.lastPathComponent
+                if name.hasPrefix("_") || name.hasPrefix(".") { continue }
+                let scanned = Self.scanExecutablesDetailed(in: dir.path)
+                if scanned.contains(where: { $0.format.isDOSCompatible }) {
+                    candidateFolders.append(dir)
+                }
+            }
+        }
+
+        // Si aucun sous-dossier de jeu trouvé, tester le dossier racine lui-même comme jeu unique
+        if candidateFolders.isEmpty {
+            let direct = Self.scanExecutablesDetailed(in: rootURL.path)
+            if direct.contains(where: { $0.format.isDOSCompatible }) {
+                candidateFolders.append(rootURL)
+            }
+        }
+
+        var addedCount = 0
+        for folder in candidateFolders {
+            let canonical = folder.standardizedFileURL.path
+            if knownPaths.contains(canonical) { continue }
+            let scanned = Self.scanExecutablesDetailed(in: folder.path)
+            guard let mainExe = scanned.first(where: { $0.format.isDOSCompatible }) else { continue }
+
+            var profile = GameProfile(
+                title: folder.lastPathComponent,
+                folderPath: canonical,
+                executable: mainExe.relativePath,
+                shader: settings.defaultShader,
+                fullscreen: settings.defaultFullscreen
+            )
+            _ = GameDatabase.shared.applyAutoConfig(to: &profile, hasMt32Roms: hasMt32Roms)
+            games.append(profile)
+            knownPaths.insert(canonical)
+            addedCount += 1
+        }
+
+        if addedCount > 0 {
+            if selectedGameID == nil { selectedGameID = games.first?.id }
+            saveLibrary()
+        }
+        return addedCount
+    }
+
+    /// Variante asynchrone non-bloquante : scanne en arrière-plan et ajoute chaque jeu
+    /// détecté en temps réel sur le MainActor avec notification de progression.
+    public func scanAndAutoConfigureFolderAsync(
+        at rootURL: URL,
+        hasMt32Roms: Bool,
+        onProgress: @escaping @MainActor (String) -> Void
+    ) async -> Int {
+        let knownSnapshot = Set(games.map { AppPaths.expandTilde($0.folderPath) })
+        let defaultShader = settings.defaultShader
+        let defaultFullscreen = settings.defaultFullscreen
+
+        let candidates: [(folder: URL, mainExe: String)] = await Task.detached(priority: .userInitiated) {
+            let fm = FileManager.default
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: rootURL.path, isDirectory: &isDir), isDir.boolValue else { return [] }
+
+            var found: [(URL, String)] = []
+            if let children = try? fm.contentsOfDirectory(
+                at: rootURL,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            ) {
+                let subdirs = children
+                    .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+                    .sorted { $0.lastPathComponent.localizedCaseInsensitiveCompare($1.lastPathComponent) == .orderedAscending }
+                for dir in subdirs {
+                    let name = dir.lastPathComponent
+                    if name.hasPrefix("_") || name.hasPrefix(".") { continue }
+                    let canonical = dir.standardizedFileURL.path
+                    if knownSnapshot.contains(canonical) { continue }
+                    await onProgress(name)
+                    let scanned = Self.scanExecutablesDetailed(in: dir.path)
+                    if let mainExe = scanned.first(where: { $0.format.isDOSCompatible }) {
+                        found.append((dir, mainExe.relativePath))
+                    }
+                }
+            }
+            if found.isEmpty {
+                let canonical = rootURL.standardizedFileURL.path
+                if !knownSnapshot.contains(canonical) {
+                    await onProgress(rootURL.lastPathComponent)
+                    let direct = Self.scanExecutablesDetailed(in: rootURL.path)
+                    if let mainExe = direct.first(where: { $0.format.isDOSCompatible }) {
+                        found.append((rootURL, mainExe.relativePath))
+                    }
+                }
+            }
+            return found
+        }.value
+
+        var addedCount = 0
+        for item in candidates {
+            let canonical = item.folder.standardizedFileURL.path
+            if games.contains(where: { AppPaths.expandTilde($0.folderPath) == canonical }) { continue }
+            var profile = GameProfile(
+                title: item.folder.lastPathComponent,
+                folderPath: canonical,
+                executable: item.mainExe,
+                shader: defaultShader,
+                fullscreen: defaultFullscreen
+            )
+            _ = GameDatabase.shared.applyAutoConfig(to: &profile, hasMt32Roms: hasMt32Roms)
+            games.append(profile)
+            if selectedGameID == nil { selectedGameID = profile.id }
+            addedCount += 1
+            saveLibrary()
+        }
+        return addedCount
+    }
+
+    public func loadNotebookText(for gameID: UUID) -> String {
+        let url = AppPaths.noteFile(for: gameID)
+        return (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+    }
+
+    public func saveNotebookText(_ text: String, for gameID: UUID) {
+        try? AppPaths.ensureDirectories()
+        let url = AppPaths.noteFile(for: gameID)
+        try? text.write(to: url, atomically: true, encoding: .utf8)
+    }
+
     /// Scanne un dossier DOS (jusqu'à profondeur 2) en identifiant le format binaire de chaque exécutable.
-    public static func scanExecutablesDetailed(in folderPath: String) -> [ScannedExecutable] {
+    nonisolated public static func scanExecutablesDetailed(in folderPath: String) -> [ScannedExecutable] {
         let expanded = AppPaths.expandTilde(folderPath)
         let root = URL(fileURLWithPath: expanded, isDirectory: true)
         let fm = FileManager.default
@@ -177,7 +322,9 @@ public final class LibraryStore: ObservableObject {
             "allboot.exe", "bootmkr.exe", "cdplay.exe", "setmuse.exe", "imuse.exe",
             "helpme.exe", "dmod.exe", "eregcard.exe", "pcxview.exe", "vlist.exe",
             "dn2help.exe", "dn2hint.exe", "auddcomp.exe", "dcompaud.exe",
-            "icreds.exe", "outro.exe", "visbios.com"
+            "icreds.exe", "outro.exe", "visbios.com",
+            "bootdisk.exe", "vesatest.exe", "gkcheck.bat", "intro.exe",
+            "rdhelp.exe", "rampage.exe"
         ]
 
         var found: [ScannedExecutable] = []

@@ -7,6 +7,10 @@ public enum PastelColor: String, Codable, CaseIterable, Identifiable, Sendable {
 
 public enum GLShader: String, Codable, CaseIterable, Identifiable, Sendable {
     case crtAuto
+    case vgaRestore
+    case gouacheHdr
+    case hd2dLiving
+    case gouacheHd2d
     case crtEasy
     case sharp
     case none
@@ -16,6 +20,10 @@ public enum GLShader: String, Codable, CaseIterable, Identifiable, Sendable {
     public var dosboxValue: String {
         switch self {
         case .crtAuto: return "crt-auto"
+        case .vgaRestore: return "mdosbox/vga-restore"
+        case .gouacheHdr: return "mdosbox/gouache-hdr"
+        case .hd2dLiving: return "mdosbox/hd2d-living"
+        case .gouacheHd2d: return "mdosbox/gouache-hd2d"
         case .crtEasy: return "crt/crt-easymode"
         case .sharp: return "sharp"
         case .none: return "none"
@@ -25,6 +33,10 @@ public enum GLShader: String, Codable, CaseIterable, Identifiable, Sendable {
     public var localizationKey: String {
         switch self {
         case .crtAuto: return "shader.crtAuto"
+        case .vgaRestore: return "shader.vgaRestore"
+        case .gouacheHdr: return "shader.gouacheHdr"
+        case .hd2dLiving: return "shader.hd2dLiving"
+        case .gouacheHd2d: return "shader.gouacheHd2d"
         case .crtEasy: return "shader.crtEasy"
         case .sharp: return "shader.sharp"
         case .none: return "shader.none"

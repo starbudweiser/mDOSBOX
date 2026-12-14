@@ -108,9 +108,28 @@
   "preset.pentiumSc55": "SVGA + FluidSynth SC-55 (Pentium)",
 
   "shader.crtAuto": "Adaptive CRT (VGA)",
+  "shader.vgaRestore": "VGA 24-bit Restore",
+  "shader.gouacheHdr": "Gouache HDR",
+  "shader.hd2dLiving": "HD-2D Living Light",
+  "shader.gouacheHd2d": "Gouache + HD-2D",
   "shader.crtEasy": "CRT EasyMode",
   "shader.sharp": "Sharp (Crisp Pixels)",
   "shader.none": "No Shader",
+  "scan.folder": "Scan Folder…",
+  "scan.result": "%d game(s) detected and auto-configured",
+  "scan.none": "No new MS-DOS games found in this folder",
+  "doctor.title": "DOS Doctor",
+  "doctor.clean": "Healthy configuration",
+  "ocr.run": "Read Text (OCR)",
+  "ocr.title": "Extracted Text (Vision OCR)",
+  "ocr.copy": "Copy",
+  "ocr.empty": "No text detected in this screenshot.",
+  "notebook.title": "Investigation Notebook",
+  "notebook.placeholder": "Notes, codes, clues or maps for this game…",
+  "notebook.saved": "Saved",
+  "ost.title": "OST Audio Recordings (.WAV)",
+  "ost.hint": "In-game: Ctrl+F6 to record music to WAV",
+  "ost.empty": "No audio recordings for this game.",
 
   "aspect.authentic": "Authentic 4:3",
   "aspect.integer": "Integer (Pixel Perfect)",
@@ -277,5 +296,7 @@
   "err.zipExtract": "Unable to extract .ZIP archive: %@",
   "err.windowsPE": "%@ is a Windows (PE) program, not MS-DOS. DOSBox Staging can only run MS-DOS games.",
   "err.windowsNE": "%@ is a 16-bit Windows (NE) program. It requires Windows 3.1 installed inside DOSBox.",
-  "err.dosboxExit": "DOSBox Staging exited with code %d. Check the Log for details."
+  "err.dosboxExit": "DOSBox Staging exited with code %d. Check the Log for details.",
+  "scan.progress": "Scanning DOS folder…",
+  "scan.progress.item": "Scanning: %@…"
 }

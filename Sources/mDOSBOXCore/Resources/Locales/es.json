@@ -108,9 +108,28 @@
   "preset.pentiumSc55": "SVGA + FluidSynth SC-55 (Pentium)",
 
   "shader.crtAuto": "CRT Adaptativo (VGA)",
+  "shader.vgaRestore": "Restauración VGA 24-bit",
+  "shader.gouacheHdr": "Gouache HDR",
+  "shader.hd2dLiving": "HD-2D Luz Viva",
+  "shader.gouacheHd2d": "Gouache + HD-2D",
   "shader.crtEasy": "CRT EasyMode",
   "shader.sharp": "Sharp (Píxeles nítidos)",
   "shader.none": "Sin shader",
+  "scan.folder": "Escanear carpeta…",
+  "scan.result": "%d juego(s) detectado(s) y autoconfigurado(s)",
+  "scan.none": "No se encontraron nuevos juegos MS-DOS",
+  "doctor.title": "Doctor DOS",
+  "doctor.clean": "Configuración óptima",
+  "ocr.run": "Leer texto (OCR)",
+  "ocr.title": "Texto extraído (Vision OCR)",
+  "ocr.copy": "Copiar",
+  "ocr.empty": "No se detectó texto en esta captura.",
+  "notebook.title": "Cuaderno de Investigación",
+  "notebook.placeholder": "Notas, códigos, pistas o mapas del juego…",
+  "notebook.saved": "Guardado",
+  "ost.title": "Grabaciones de audio OST (.WAV)",
+  "ost.hint": "En juego: Ctrl+F6 para grabar música en WAV",
+  "ost.empty": "Sin grabaciones de audio para este juego.",
 
   "aspect.authentic": "4:3 auténtico",
   "aspect.integer": "Entero (píxel exacto)",
@@ -277,5 +296,7 @@
   "err.zipExtract": "No se pudo extraer el archivo .ZIP: %@",
   "err.windowsPE": "%@ es un programa de Windows (PE), no MS-DOS. DOSBox Staging solo ejecuta juegos MS-DOS.",
   "err.windowsNE": "%@ es un programa de Windows de 16 bits (NE). Requiere Windows 3.1 instalado en DOSBox.",
-  "err.dosboxExit": "DOSBox Staging se cerró con el código %d. Consulta el Registro para más detalles."
+  "err.dosboxExit": "DOSBox Staging se cerró con el código %d. Consulta el Registro para más detalles.",
+  "scan.progress": "Escaneando carpeta DOS…",
+  "scan.progress.item": "Analizando: %@…"
 }

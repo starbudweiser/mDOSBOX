@@ -162,8 +162,16 @@ public enum ConfGenerator {
 
         let expandedFolder = AppPaths.expandTilde(game.folderPath)
         let gameFolderURL = URL(fileURLWithPath: expandedFolder, isDirectory: true)
-        let hasUltrasnd = AudioLibraryManager.hasUltrasndDirectory(in: gameFolderURL)
-        let enableGus = game.soundCard == .gus || hasUltrasnd
+        let midiAvailable = game.midiSynth != .none
+        let doctor = DOSDoctor.diagnoseAndPrepare(
+            gameFolder: gameFolderURL,
+            executable: game.executable,
+            midiAvailable: midiAvailable,
+            profilesDir: profilesDir,
+            gameID: game.id,
+            dryRun: false
+        )
+        let enableGus = game.soundCard == .gus || doctor.enableGus
 
         // [gus]
         lines.append("[gus]")
@@ -182,14 +190,7 @@ public enum ConfGenerator {
         lines.append("timed             = true")
         lines.append("")
 
-        let midiAvailable = game.midiSynth != .none
-        let sierraCfgDir = AudioLibraryManager.prepareSierraResourceCfgIfNeeded(
-            gameFolder: gameFolderURL,
-            executable: game.executable,
-            midiAvailable: midiAvailable,
-            profilesDir: profilesDir,
-            gameID: game.id
-        )
+        let sierraCfgDir = doctor.sierraCfgDir
 
         // [autoexec]
         lines.append("[autoexec]")
@@ -201,6 +202,8 @@ public enum ConfGenerator {
         if let cdPath = game.cdImagePath, !cdPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let expandedCD = AppPaths.expandTilde(cdPath)
             lines.append("imgmount d \"\(expandedCD)\" -t iso")
+        } else if let autoCD = doctor.cdImageURL {
+            lines.append("imgmount d \"\(autoCD.path)\" -t iso")
         }
         if let cfgDir = sierraCfgDir {
             lines.append("mount e \"\(cfgDir.path)\"")

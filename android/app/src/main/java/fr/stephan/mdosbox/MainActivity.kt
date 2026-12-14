@@ -5,9 +5,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +34,16 @@ class MainActivity : ComponentActivity() {
     private lateinit var repo: LibraryRepository
     private lateinit var db: GameDatabase
     private var storageGrantedState = mutableStateOf(false)
+    private var onFolderPickedCallback: ((String) -> Unit)? = null
+
+    private val folderPickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val resolved = resolveTreeUriToPath(uri)
+            if (resolved != null) {
+                onFolderPickedCallback?.invoke(resolved)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,16 +55,7 @@ class MainActivity : ComponentActivity() {
         Localization.init(this, initialSettings.languageCode)
         storageGrantedState.value = hasAllFilesAccess()
 
-        val initialGames = run {
-            val loaded = repo.loadGames()
-            if (initialSettings.autoScanDosFolder && storageGrantedState.value) {
-                val scanned = repo.scanDosRoot(initialSettings.dosRootPath, loaded, db)
-                if (scanned != loaded) repo.saveGames(scanned)
-                scanned
-            } else {
-                loaded
-            }
-        }
+        val initialGames = repo.loadGames()
 
         setContent {
             var settings by remember { mutableStateOf(initialSettings) }
@@ -63,7 +66,57 @@ class MainActivity : ComponentActivity() {
             var showSettings by remember { mutableStateOf(false) }
             var showAddDialog by remember { mutableStateOf(false) }
             var bannerMessage by remember { mutableStateOf<String?>(null) }
+            var isScanning by remember { mutableStateOf(false) }
+            var scanStatusText by remember { mutableStateOf<String?>(null) }
             val hasPerm by storageGrantedState
+
+            fun startScan(targetPath: String, silentIfNone: Boolean = false) {
+                if (isScanning) return
+                isScanning = true
+                scanStatusText = Localization.androidString("and.scanning.start")
+                bannerMessage = null
+                val snapshot = games.toList()
+                Thread {
+                    File(targetPath).mkdirs()
+                    var addedCount = 0
+                    repo.scanDosRootProgressive(
+                        rootPath = targetPath,
+                        existing = snapshot,
+                        db = db,
+                        onProgress = { itemName ->
+                            runOnUiThread {
+                                scanStatusText = String.format(Localization.androidString("and.scanning.item"), itemName)
+                            }
+                        },
+                        onGameFound = { newGame ->
+                            addedCount += 1
+                            runOnUiThread {
+                                if (games.none { it.path == newGame.path }) {
+                                    val next = games + newGame
+                                    games = next
+                                    if (selectedId == null) selectedId = newGame.id
+                                    repo.saveGames(next)
+                                }
+                            }
+                        }
+                    )
+                    runOnUiThread {
+                        isScanning = false
+                        scanStatusText = null
+                        if (addedCount > 0) {
+                            bannerMessage = Localization.t("scan.result", addedCount.toString())
+                        } else if (!silentIfNone) {
+                            bannerMessage = Localization.t("scan.none")
+                        }
+                    }
+                }.start()
+            }
+
+            LaunchedEffect(hasPerm) {
+                if (settings.autoScanDosFolder && hasPerm && !isScanning) {
+                    startScan(settings.dosRootPath, silentIfNone = true)
+                }
+            }
 
             FlatRoundTheme(settings.theme) {
                 if (showSettings) {
@@ -85,6 +138,8 @@ class MainActivity : ComponentActivity() {
                         settings = settings,
                         hasStoragePermission = hasPerm,
                         bannerMessage = bannerMessage,
+                        isScanning = isScanning,
+                        scanStatusText = scanStatusText,
                         onSelectGame = { id ->
                             selectedId = id
                             bannerMessage = null
@@ -125,12 +180,16 @@ class MainActivity : ComponentActivity() {
                         },
                         onRequestPermission = { requestAllFilesAccess() },
                         onRescan = {
-                            File(settings.dosRootPath).mkdirs()
-                            val scanned = repo.scanDosRoot(settings.dosRootPath, games, db)
-                            games = scanned
-                            if (selectedId == null) selectedId = scanned.firstOrNull()?.id
-                            repo.saveGames(scanned)
-                            bannerMessage = "${scanned.size} ${Localization.t("side.library").lowercase()}"
+                            startScan(settings.dosRootPath, silentIfNone = false)
+                        },
+                        onPickAndScanFolder = {
+                            onFolderPickedCallback = { chosenPath ->
+                                val updatedSettings = settings.copy(dosRootPath = chosenPath)
+                                settings = updatedSettings
+                                repo.saveSettings(updatedSettings)
+                                startScan(chosenPath, silentIfNone = false)
+                            }
+                            folderPickerLauncher.launch(null)
                         },
                         onOpenSettings = { showSettings = true },
                         onAddManual = { showAddDialog = true }
@@ -167,6 +226,23 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         storageGrantedState.value = hasAllFilesAccess()
+    }
+
+    private fun resolveTreeUriToPath(treeUri: Uri): String? {
+        return try {
+            val docId = DocumentsContract.getTreeDocumentId(treeUri)
+            val parts = docId.split(":")
+            if (parts.size >= 2 && parts[0].equals("primary", ignoreCase = true)) {
+                val rel = parts[1].trimStart('/')
+                if (rel.isEmpty()) "/storage/emulated/0" else "/storage/emulated/0/$rel"
+            } else if (parts.size >= 2) {
+                "/storage/${parts[0]}/${parts[1]}"
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun hasAllFilesAccess(): Boolean {

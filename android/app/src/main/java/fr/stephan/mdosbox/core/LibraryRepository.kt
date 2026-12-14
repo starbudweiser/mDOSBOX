@@ -12,6 +12,13 @@ class LibraryRepository(private val context: Context) {
     val systemDir: File = File(baseDir, "system").apply { mkdirs() }
     val savesDir: File = File(baseDir, "saves").apply { mkdirs() }
     val profilesDir: File = File(baseDir, "profiles").apply { mkdirs() }
+    val notesDir: File = File(baseDir, "notes").apply { mkdirs() }
+    val timeMachineRoot: File = File(baseDir, "timemachine").apply { mkdirs() }
+    val ostDir: File = File(baseDir, "ost").apply { mkdirs() }
+
+    fun noteImageFile(gameId: String): File = File(notesDir, "${gameId}_note.png")
+
+    fun timeMachineDir(gameId: String): File = File(timeMachineRoot, gameId).apply { mkdirs() }
 
     fun defaultDosRootPath(): String {
         val candidates = listOf(
@@ -170,6 +177,20 @@ class LibraryRepository(private val context: Context) {
      * automatiquement les dossiers de jeux MS-DOS et les archives .ZIP.
      */
     fun scanDosRoot(rootPath: String, existing: List<GameProfile>, db: GameDatabase): List<GameProfile> {
+        return scanDosRootProgressive(rootPath, existing, db, onProgress = {}, onGameFound = {})
+    }
+
+    /**
+     * Variante progressive temps réel : notifie chaque dossier analysé et chaque jeu découvert
+     * immédiatement pour permettre le rafraîchissement en direct de l'interface.
+     */
+    fun scanDosRootProgressive(
+        rootPath: String,
+        existing: List<GameProfile>,
+        db: GameDatabase,
+        onProgress: (String) -> Unit,
+        onGameFound: (GameProfile) -> Unit
+    ): List<GameProfile> {
         val root = File(rootPath)
         if (!root.exists() || !root.isDirectory) return existing
         val knownPaths = existing.map { it.path }.toMutableSet()
@@ -180,12 +201,14 @@ class LibraryRepository(private val context: Context) {
         for (item in entries) {
             if (item.name.startsWith(".") || item.name.startsWith("_")) continue
             if (item.absolutePath in knownPaths) continue
+            onProgress(item.name)
 
             if (item.isFile && item.extension.equals("zip", ignoreCase = true)) {
                 val base = GameProfile(title = item.nameWithoutExtension, path = item.absolutePath)
                 val (configured, _) = db.applyAutoConfig(base, hasMt32)
                 updated.add(configured)
                 knownPaths.add(item.absolutePath)
+                onGameFound(configured)
             } else if (item.isDirectory) {
                 val scanned = DOSExecutableInspector.scanFolder(item)
                 val dosExecs = scanned.filter { it.format.isDosCompatible }
@@ -198,6 +221,7 @@ class LibraryRepository(private val context: Context) {
                 val (configured, _) = db.applyAutoConfig(base, hasMt32)
                 updated.add(configured)
                 knownPaths.add(item.absolutePath)
+                onGameFound(configured)
             }
         }
         return updated
@@ -214,7 +238,19 @@ class LibraryRepository(private val context: Context) {
         if (src.isFile && src.extension.equals("zip", ignoreCase = true)) {
             return src
         }
-        val hasUltrasnd = src.isDirectory && (src.listFiles()?.any { it.isDirectory && it.name.equals("ULTRASND", ignoreCase = true) } == true)
+        val midiAvailable = game.midiSynth != MidiSynth.NONE && (
+            (game.midiSynth == MidiSynth.MT32 && hasMt32Roms()) ||
+                listSoundfonts().isNotEmpty()
+            )
+        val doctor = DOSDoctor.diagnoseAndPrepare(
+            gameFolder = src,
+            executable = game.executable,
+            midiAvailable = midiAvailable,
+            profilesDir = profilesDir,
+            gameId = game.id,
+            dryRun = false
+        )
+        val enableGus = game.soundCard == SoundCard.GUS || doctor.enableGus
         val conf = File(profilesDir, "${game.id}.conf")
         val sb = StringBuilder()
         sb.appendLine("# Généré par mDOSBOX Android pour ${game.title}")
@@ -229,7 +265,7 @@ class LibraryRepository(private val context: Context) {
         sb.appendLine("irq=7")
         sb.appendLine("dma=1")
         sb.appendLine("hdma=5")
-        if (hasUltrasnd) {
+        if (enableGus) {
             sb.appendLine("[gus]")
             sb.appendLine("gus=true")
             sb.appendLine("gusbase=240")
@@ -237,24 +273,12 @@ class LibraryRepository(private val context: Context) {
             sb.appendLine("gusdma=3")
             sb.appendLine("ultradir=C:\\ULTRASND")
         }
-        val midiAvailable = game.midiSynth != MidiSynth.NONE && (
-            (game.midiSynth == MidiSynth.MT32 && hasMt32Roms()) ||
-                listSoundfonts().isNotEmpty()
-            )
-        val sierraCfgDir = AudioLibraryManager.prepareSierraResourceCfgIfNeeded(
-            gameFolder = src,
-            executable = game.executable,
-            midiAvailable = midiAvailable,
-            profilesDir = profilesDir,
-            gameId = game.id
-        )
+        val sierraCfgDir = doctor.sierraCfgDir
 
         sb.appendLine("[autoexec]")
         sb.appendLine("@echo off")
         sb.appendLine("mount c \"${src.absolutePath}\"")
-        val cdImage = src.listFiles()?.firstOrNull {
-            it.isFile && it.extension.lowercase() in setOf("cue", "iso", "gog")
-        }
+        val cdImage = doctor.cdImageFile
         if (cdImage != null) {
             sb.appendLine("imgmount d \"${cdImage.absolutePath}\" -t iso")
         }
@@ -262,7 +286,7 @@ class LibraryRepository(private val context: Context) {
             sb.appendLine("mount e \"${sierraCfgDir.absolutePath}\"")
         }
         sb.appendLine("c:")
-        if (hasUltrasnd) {
+        if (enableGus) {
             sb.appendLine("set ULTRASND=240,3,3,5,5")
             sb.appendLine("set ULTRADIR=C:\\ULTRASND")
         }

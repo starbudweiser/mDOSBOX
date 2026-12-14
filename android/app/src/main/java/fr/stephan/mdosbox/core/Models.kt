@@ -15,10 +15,19 @@ enum class PastelColor(val key: String) {
     }
 }
 
-enum class ShaderMode(val key: String, val locKey: String) {
-    CRT_AUTO("crtAuto", "shader.crtAuto"),
-    SHARP("sharp", "shader.sharp"),
-    NONE("none", "shader.none");
+enum class ShaderMode(val key: String, val locKey: String, val shortLabel: String) {
+    CRT_AUTO("crtAuto", "shader.crtAuto", "CRT"),
+    VGA_RESTORE("vgaRestore", "shader.vgaRestore", "VGA 24"),
+    GOUACHE_HDR("gouacheHdr", "shader.gouacheHdr", "Gouache"),
+    HD2D_LIVING("hd2dLiving", "shader.hd2dLiving", "HD-2D"),
+    GOUACHE_HD2D("gouacheHd2d", "shader.gouacheHd2d", "G+HD2D"),
+    SHARP("sharp", "shader.sharp", "Sharp"),
+    NONE("none", "shader.none", "Brut");
+
+    fun next(): ShaderMode {
+        val list = entries
+        return list[(list.indexOf(this) + 1) % list.size]
+    }
 
     companion object {
         fun fromKey(k: String?): ShaderMode = entries.firstOrNull { it.key == k } ?: CRT_AUTO

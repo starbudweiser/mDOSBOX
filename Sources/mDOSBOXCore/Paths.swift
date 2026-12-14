@@ -27,6 +27,7 @@ public enum AppPaths {
     public static var backupsRootDir: URL { baseDirectory.appendingPathComponent("backups", isDirectory: true) }
     public static var mt32RomsDir: URL { baseDirectory.appendingPathComponent("mt32-roms", isDirectory: true) }
     public static var soundfontsDir: URL { baseDirectory.appendingPathComponent("soundfonts", isDirectory: true) }
+    public static var notesDir: URL { baseDirectory.appendingPathComponent("notes", isDirectory: true) }
     public static var busyPidFile: URL { baseDirectory.appendingPathComponent("busy.pid") }
 
     public static var defaultDOSFolder: URL {
@@ -35,9 +36,13 @@ public enum AppPaths {
 
     public static func ensureDirectories() throws {
         let fm = FileManager.default
-        for dir in [baseDirectory, profilesDir, capturesRootDir, backupsRootDir, mt32RomsDir, soundfontsDir] {
+        for dir in [baseDirectory, profilesDir, capturesRootDir, backupsRootDir, mt32RomsDir, soundfontsDir, notesDir] {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         }
+    }
+
+    public static func noteFile(for gameID: UUID) -> URL {
+        notesDir.appendingPathComponent("\(gameID.uuidString.lowercased()).txt")
     }
 
     public static func confFile(for gameID: UUID) -> URL {

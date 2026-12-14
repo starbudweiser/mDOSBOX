@@ -1,8 +1,10 @@
 package fr.stephan.mdosbox.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import fr.stephan.mdosbox.core.EngineBridge
@@ -15,26 +17,51 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
 /**
- * Vue OpenGL ES 3.0 affichant la vidéo DOSBox Pure avec shader CRT Adaptatif / Sharp,
- * et gestion native du stylet EMR Huion PW510 (ACTION_HOVER_MOVE + bouton latéral = clic droit).
+ * Vue OpenGL ES 3.0 affichant la vidéo DOSBox Pure avec les modes :
+ *  - CRT Adaptatif (scanlines subtiles)
+ *  - Restauration VGA 24-bit (De-Dither 2x2 + texte net + calibrage Dalle Mate Huion)
+ *  - Gouache HDR (portable mSCUMM/mDOSBOX)
+ *  - HD-2D Lumière Vivante (normales Sobel + bloom ACES + parallaxe stylet PW510)
+ *  - Gouache + HD-2D (combiné)
+ *  - Sharp / Brut
  */
 class CRTGLSurfaceView(
     context: Context,
-    var shaderMode: ShaderMode = ShaderMode.CRT_AUTO,
-    var aspect43: Boolean = true,
-    var inputMode: InputControlMode = InputControlMode.STYLUS_DIRECT,
-    var stylusHoverEnabled: Boolean = true,
-    var stylusButtonRightClick: Boolean = true
+    @Volatile var shaderMode: ShaderMode = ShaderMode.CRT_AUTO,
+    @Volatile var aspect43: Boolean = true,
+    @Volatile var inputMode: InputControlMode = InputControlMode.STYLUS_DIRECT,
+    @Volatile var stylusHoverEnabled: Boolean = true,
+    @Volatile var stylusButtonRightClick: Boolean = true
 ) : GLSurfaceView(context) {
 
     private val renderer = CRTRenderer()
     private var lastTouchX = 0f
     private var lastTouchY = 0f
+    @Volatile private var pointerNormX = 0.5f
+    @Volatile private var pointerNormY = 0.5f
 
     init {
         setEGLContextClientVersion(3)
         setRenderer(renderer)
         renderMode = RENDERMODE_CONTINUOUSLY
+    }
+
+    /** Capture instantanée du framebuffer natif DOS en Bitmap ARGB_8888 (Carnet, Time Machine, Loupe). */
+    fun captureFrameBitmap(): Bitmap? {
+        val info = EngineBridge.nativeCopyVideoInfo()
+        val w = info[0]
+        val h = info[1]
+        if (w <= 0 || h <= 0) return null
+        val buf = ByteBuffer.allocateDirect(w * h * 4)
+        if (!EngineBridge.nativeCopyVideoFrame(buf)) return null
+        buf.position(0)
+        return try {
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            bmp.copyPixelsFromBuffer(buf)
+            bmp
+        } catch (_: Exception) {
+            null
+        }
     }
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
@@ -43,6 +70,8 @@ class CRTGLSurfaceView(
         if (!isStylus && inputMode != InputControlMode.STYLUS_DIRECT) return super.onHoverEvent(event)
 
         val (nx, ny) = toViewportNormalized(event.x, event.y)
+        pointerNormX = nx
+        pointerNormY = ny
         when (event.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER,
             MotionEvent.ACTION_HOVER_MOVE -> {
@@ -61,6 +90,8 @@ class CRTGLSurfaceView(
 
         if (isStylus || inputMode == InputControlMode.STYLUS_DIRECT) {
             val (nx, ny) = toViewportNormalized(event.x, event.y)
+            pointerNormX = nx
+            pointerNormY = ny
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                     EngineBridge.nativeSetPointer(nx, ny, !rightBtn)
@@ -111,6 +142,7 @@ class CRTGLSurfaceView(
         private var texW = 0
         private var texH = 0
         private var lastFrame = -1
+        private val startMs = SystemClock.uptimeMillis()
         private var pixelBuffer: ByteBuffer = ByteBuffer.allocateDirect(1024 * 768 * 4)
 
         private val quadBuffer: FloatBuffer = ByteBuffer.allocateDirect(16 * 4)
@@ -166,8 +198,12 @@ class CRTGLSurfaceView(
                 pixelBuffer = ByteBuffer.allocateDirect(needed)
             }
 
+            val mode = shaderMode
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
-            val filter = if (shaderMode == ShaderMode.SHARP) GLES30.GL_NEAREST else GLES30.GL_LINEAR
+            val filter = when (mode) {
+                ShaderMode.SHARP, ShaderMode.NONE, ShaderMode.VGA_RESTORE -> GLES30.GL_NEAREST
+                else -> GLES30.GL_LINEAR
+            }
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, filter)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, filter)
 
@@ -183,7 +219,6 @@ class CRTGLSurfaceView(
                 lastFrame = frame
             }
 
-            // Calcul viewport 4:3 centré
             val targetAspect = if (aspect43) 4f / 3f else surfaceW.toFloat() / surfaceH.toFloat()
             val viewAspect = surfaceW.toFloat() / surfaceH.toFloat()
             val vpW: Int
@@ -209,14 +244,27 @@ class CRTGLSurfaceView(
             val locPos = GLES30.glGetAttribLocation(program, "aPos")
             val locUv = GLES30.glGetAttribLocation(program, "aUv")
             val locTex = GLES30.glGetUniformLocation(program, "uTex")
-            val locCrt = GLES30.glGetUniformLocation(program, "uCrt")
-            val locTexH = GLES30.glGetUniformLocation(program, "uTexHeight")
+            val locMode = GLES30.glGetUniformLocation(program, "uMode")
+            val locTexSize = GLES30.glGetUniformLocation(program, "uTexSize")
+            val locTime = GLES30.glGetUniformLocation(program, "uTime")
+            val locPtr = GLES30.glGetUniformLocation(program, "uPointer")
+
+            val modeId = when (mode) {
+                ShaderMode.SHARP, ShaderMode.NONE -> 0f
+                ShaderMode.CRT_AUTO -> 1f
+                ShaderMode.VGA_RESTORE -> 2f
+                ShaderMode.GOUACHE_HDR -> 3f
+                ShaderMode.HD2D_LIVING -> 4f
+                ShaderMode.GOUACHE_HD2D -> 5f
+            }
 
             GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
             GLES30.glUniform1i(locTex, 0)
-            GLES30.glUniform1f(locCrt, if (shaderMode == ShaderMode.CRT_AUTO) 1f else 0f)
-            GLES30.glUniform1f(locTexH, texH.toFloat())
+            GLES30.glUniform1f(locMode, modeId)
+            GLES30.glUniform2f(locTexSize, texW.toFloat(), texH.toFloat())
+            GLES30.glUniform1f(locTime, (SystemClock.uptimeMillis() - startMs) / 1000f)
+            GLES30.glUniform2f(locPtr, pointerNormX, pointerNormY)
 
             quadBuffer.position(0)
             GLES30.glEnableVertexAttribArray(locPos)
@@ -255,20 +303,208 @@ class CRTGLSurfaceView(
             }
         """.trimIndent()
 
+        // Pipeline unifié mDOSBOX + mSCUMM (CRT, VGA Restore Dalle Mate, Gouache HDR, HD-2D Lumière Vivante)
         private val FRAGMENT_SHADER = """
             #version 300 es
-            precision mediump float;
+            precision highp float;
             in vec2 vUv;
             uniform sampler2D uTex;
-            uniform float uCrt;
-            uniform float uTexHeight;
+            uniform float uMode;
+            uniform vec2 uTexSize;
+            uniform float uTime;
+            uniform vec2 uPointer;
             out vec4 fragColor;
+
+            float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+            vec3 toLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+            vec3 toSRGB(vec3 c) { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
+            vec2 clampUV(vec2 uv) {
+                vec2 halfPx = 0.5 / max(uTexSize, vec2(1.0));
+                return clamp(uv, halfPx, vec2(1.0) - halfPx);
+            }
+
+            vec3 sampleVgaRestore(vec2 uv) {
+                vec2 px = 1.0 / max(uTexSize, vec2(1.0));
+                vec3 c = texture(uTex, clampUV(uv)).rgb;
+                vec3 l = texture(uTex, clampUV(uv + vec2(-px.x, 0.0))).rgb;
+                vec3 r = texture(uTex, clampUV(uv + vec2( px.x, 0.0))).rgb;
+                vec3 u = texture(uTex, clampUV(uv + vec2(0.0, -px.y))).rgb;
+                vec3 d = texture(uTex, clampUV(uv + vec2(0.0,  px.y))).rgb;
+
+                float pairLR = length(l - r);
+                float pairUD = length(u - d);
+                float diffC  = length(c - 0.5 * (l + r)) + length(c - 0.5 * (u + d));
+                float textLock = smoothstep(0.58, 0.28, max(abs(luma(c) - luma(l)), abs(luma(c) - luma(u))));
+                float checker = smoothstep(0.18, 0.02, pairLR)
+                              * smoothstep(0.18, 0.02, pairUD)
+                              * smoothstep(0.03, 0.14, diffC)
+                              * textLock;
+
+                vec3 linC = toLinear(c);
+                vec3 linAvg = 0.5 * linC + 0.125 * (toLinear(l) + toLinear(r) + toLinear(u) + toLinear(d));
+                vec3 col = toSRGB(mix(linC, linAvg, checker * 0.90));
+                // Calibrage Dalle Mate Huion Note E (micro-contraste + profondeur ombres sans écraser)
+                float lum = luma(col);
+                col = mix(vec3(lum), col, 1.09);
+                col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+                return clamp(col, 0.0, 1.0);
+            }
+
+            vec3 sampleGouache(vec2 uv) {
+                vec2 px = 1.0 / max(uTexSize, vec2(1.0));
+                vec3 c  = texture(uTex, clampUV(uv)).rgb;
+                vec3 l  = texture(uTex, clampUV(uv + vec2(-px.x, 0.0))).rgb;
+                vec3 r  = texture(uTex, clampUV(uv + vec2( px.x, 0.0))).rgb;
+                vec3 u  = texture(uTex, clampUV(uv + vec2(0.0, -px.y))).rgb;
+                vec3 d  = texture(uTex, clampUV(uv + vec2(0.0,  px.y))).rgb;
+                vec3 ul = texture(uTex, clampUV(uv + vec2(-px.x, -px.y))).rgb;
+                vec3 ur = texture(uTex, clampUV(uv + vec2( px.x, -px.y))).rgb;
+                vec3 dl = texture(uTex, clampUV(uv + vec2(-px.x,  px.y))).rgb;
+                vec3 dr = texture(uTex, clampUV(uv + vec2( px.x,  px.y))).rgb;
+
+                float pairLR = length(l - r);
+                float pairUD = length(u - d);
+                float diagA  = length(ul - dr);
+                float diagB  = length(ur - dl);
+                float diffC  = length(c - 0.5 * (l + r)) + length(c - 0.5 * (u + d));
+
+                float checker = smoothstep(0.22, 0.03, pairLR)
+                              * smoothstep(0.22, 0.03, pairUD)
+                              * smoothstep(0.03, 0.14, diffC)
+                              * smoothstep(0.75, 0.25, diffC);
+
+                float horizD = smoothstep(0.14, 0.02, pairLR)
+                             * smoothstep(0.04, 0.16, length(c - 0.5 * (l + r)))
+                             * smoothstep(0.55, 0.18, length(c - 0.5 * (l + r)));
+                float vertD  = smoothstep(0.14, 0.02, pairUD)
+                             * smoothstep(0.04, 0.16, length(c - 0.5 * (u + d)))
+                             * smoothstep(0.55, 0.18, length(c - 0.5 * (u + d)));
+
+                vec3 linC    = toLinear(c);
+                vec3 linLR   = 0.5 * (toLinear(l) + toLinear(r));
+                vec3 linUD   = 0.5 * (toLinear(u) + toLinear(d));
+                vec3 linDiag = 0.25 * (toLinear(ul) + toLinear(ur) + toLinear(dl) + toLinear(dr));
+
+                vec3 blended = mix(linC, 0.5 * linC + 0.25 * linLR + 0.25 * linUD, checker * 0.92);
+                blended = mix(blended, 0.5 * blended + 0.5 * linLR, horizD * (1.0 - checker) * 0.72);
+                blended = mix(blended, 0.5 * blended + 0.5 * linUD, vertD  * (1.0 - checker) * 0.72);
+
+                float localContrast = max(max(pairLR, pairUD), max(diagA, diagB));
+                float softDiag = smoothstep(0.28, 0.08, min(diagA, diagB)) * smoothstep(0.45, 0.12, localContrast);
+                blended = mix(blended, 0.78 * blended + 0.22 * linDiag, softDiag * 0.45);
+
+                vec3 outCol = toSRGB(blended);
+                float lum = luma(outCol);
+                float maxC = max(outCol.r, max(outCol.g, outCol.b));
+                float minC = min(outCol.r, min(outCol.g, outCol.b));
+                float sat = (maxC - minC) / (maxC + 0.001);
+                float vibrance = (1.0 - sat) * 0.16 * smoothstep(0.04, 0.22, lum) * smoothstep(0.98, 0.72, lum);
+                outCol = mix(vec3(lum), outCol, 1.0 + vibrance);
+                outCol = clamp(outCol * (1.03 - 0.04 * lum), 0.0, 1.0);
+                vec2 gPos = uv * uTexSize * 1.37;
+                float grain = fract(sin(dot(floor(gPos), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+                outCol += grain * 0.009 * smoothstep(0.06, 0.30, lum);
+                return clamp(outCol, 0.0, 1.0);
+            }
+
+            vec3 applyHD2D(vec2 uv, bool useGouache) {
+                vec2 px = 1.0 / max(uTexSize, vec2(1.0));
+                float sceneMask = 1.0 - smoothstep(0.68, 0.76, uv.y);
+
+                vec3 rawCenter = texture(uTex, clampUV(uv)).rgb;
+                float lc = luma(rawCenter);
+                float lx = abs(luma(texture(uTex, clampUV(uv + vec2(px.x * 2.0, 0.0))).rgb) - lc);
+                float ly = abs(luma(texture(uTex, clampUV(uv + vec2(0.0, px.y * 2.0))).rgb) - lc);
+                float detail = clamp((lx + ly) * 2.4, 0.0, 1.0);
+                float skyHint = smoothstep(0.45, 0.10, uv.y) * smoothstep(0.35, 0.75, rawCenter.b - 0.35 * rawCenter.r);
+                float depth = clamp(smoothstep(0.05, 0.72, uv.y) * 0.68 + detail * 0.28 + 0.08 - skyHint * 0.35, 0.05, 0.98);
+
+                vec2 ptrDelta = (clamp(uPointer, vec2(0.0), vec2(1.0)) - vec2(0.5)) * 2.0;
+                vec2 pUV = clampUV(uv - ptrDelta * (depth - 0.45) * 0.0028 * sceneMask);
+
+                vec3 col = useGouache ? sampleGouache(pUV) : texture(uTex, pUV).rgb;
+
+                float bgBlur = smoothstep(0.34, 0.08, depth) * sceneMask * 0.40;
+                if (bgBlur > 0.02) {
+                    vec2 bPx = px * 1.45;
+                    vec3 blurSum = texture(uTex, clampUV(pUV + vec2(-bPx.x, -bPx.y))).rgb
+                                 + texture(uTex, clampUV(pUV + vec2( bPx.x, -bPx.y))).rgb
+                                 + texture(uTex, clampUV(pUV + vec2(-bPx.x,  bPx.y))).rgb
+                                 + texture(uTex, clampUV(pUV + vec2( bPx.x,  bPx.y))).rgb;
+                    col = mix(col, blurSum * 0.25, bgBlur);
+                }
+
+                float lL = luma(texture(uTex, clampUV(pUV + vec2(-px.x, 0.0))).rgb);
+                float lR = luma(texture(uTex, clampUV(pUV + vec2( px.x, 0.0))).rgb);
+                float lU = luma(texture(uTex, clampUV(pUV + vec2(0.0, -px.y))).rgb);
+                float lD = luma(texture(uTex, clampUV(pUV + vec2(0.0,  px.y))).rgb);
+                vec3 normal = normalize(vec3((lL - lR) * 2.2, (lU - lD) * 2.2, 0.62));
+
+                vec3 bloomAccum = vec3(0.0);
+                vec2 lightVec = vec2(0.0);
+                vec3 lightCol = vec3(0.0);
+                float lightWeight = 0.0;
+                for (int i = 0; i < 8; ++i) {
+                    float ang = float(i) * 0.78539816;
+                    vec2 dir = vec2(cos(ang), sin(ang));
+                    vec3 s1 = texture(uTex, clampUV(pUV + dir * px * 5.0)).rgb;
+                    vec3 s2 = texture(uTex, clampUV(pUV + dir * px * 13.0)).rgb;
+                    float em1 = smoothstep(0.68, 0.96, max(luma(s1), max(s1.r, s1.g) * 0.92));
+                    float em2 = smoothstep(0.70, 0.97, max(luma(s2), max(s2.r, s2.g) * 0.92));
+                    bloomAccum += s1 * em1 * 0.65 + s2 * em2 * 0.35;
+                    float w = em1 * 0.7 + em2 * 0.3;
+                    lightVec += dir * w;
+                    lightCol += (s1 * em1 + s2 * em2 * 0.5);
+                    lightWeight += w;
+                }
+                bloomAccum /= 8.0;
+
+                float warmth = clamp((bloomAccum.r - bloomAccum.b) * 1.8, 0.0, 1.0);
+                float flicker = 1.0 + warmth * (0.045 * sin(uTime * 6.3 + uv.x * 7.0)
+                                              + 0.030 * sin(uTime * 13.7 + uv.y * 5.0));
+
+                vec3 linCol = toLinear(col);
+                if (lightWeight > 0.02) {
+                    vec3 normLightDir = normalize(vec3(lightVec, 0.45 * lightWeight + 0.25));
+                    float ndotl = max(dot(normal, normLightDir), 0.0);
+                    vec3 avgLight = lightCol / max(lightWeight, 0.001);
+                    linCol += linCol * avgLight * (0.35 + 0.85 * ndotl) * min(lightWeight * 0.24, 0.38) * sceneMask * flicker;
+                }
+
+                // Lumière douce liée au stylet PW510
+                vec2 toPtr = clamp(uPointer, vec2(0.0), vec2(1.0)) - uv;
+                float ptrDist = length(toPtr * vec2(1.333, 1.0));
+                float ptrFalloff = exp(-ptrDist * ptrDist * 9.5) * sceneMask;
+                float ptrRelief = max(dot(normal, normalize(vec3(toPtr, 0.35))), 0.0);
+                linCol += linCol * vec3(1.02, 0.99, 0.94) * (0.045 + 0.11 * ptrRelief) * ptrFalloff;
+
+                linCol += toLinear(bloomAccum) * (0.30 * flicker) * (0.35 + 0.65 * sceneMask);
+                float atmo = smoothstep(0.28, 0.05, depth) * sceneMask * 0.07;
+                linCol = mix(linCol, linCol * vec3(0.92, 0.97, 1.08) + vec3(0.012, 0.018, 0.028), atmo);
+
+                vec3 mapped = (linCol * (2.51 * linCol + 0.03)) / (linCol * (2.43 * linCol + 0.59) + 0.14);
+                vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.42 * sceneMask);
+                vec2 vPos = uv - vec2(0.5);
+                finalCol *= clamp(1.0 - dot(vPos, vPos) * 0.22 * sceneMask, 0.82, 1.0);
+                return clamp(finalCol, 0.0, 1.0);
+            }
+
             void main() {
-                vec3 col = texture(uTex, vUv).rgb;
-                if (uCrt > 0.5) {
-                    float scan = sin(vUv.y * uTexHeight * 3.14159265) * 0.5 + 0.5;
-                    float mask = mix(0.84, 1.04, scan);
-                    col *= mask;
+                vec3 col;
+                if (uMode < 0.5) {
+                    col = texture(uTex, vUv).rgb;
+                } else if (uMode < 1.5) {
+                    col = texture(uTex, vUv).rgb;
+                    float scan = sin(vUv.y * uTexSize.y * 3.14159265) * 0.5 + 0.5;
+                    col *= mix(0.84, 1.04, scan);
+                } else if (uMode < 2.5) {
+                    col = sampleVgaRestore(vUv);
+                } else if (uMode < 3.5) {
+                    col = sampleGouache(vUv);
+                } else if (uMode < 4.5) {
+                    col = applyHD2D(vUv, false);
+                } else {
+                    col = applyHD2D(vUv, true);
                 }
                 fragColor = vec4(col, 1.0);
             }
