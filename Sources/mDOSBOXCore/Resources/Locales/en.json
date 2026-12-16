@@ -116,6 +116,7 @@
   "shader.sharp": "Sharp (Crisp Pixels)",
   "shader.none": "No Shader",
   "scan.folder": "Scan Folder…",
+  "scan.removed": "%d game(s) removed (folder gone)",
   "scan.result": "%d game(s) detected and auto-configured",
   "scan.none": "No new MS-DOS games found in this folder",
   "doctor.title": "DOS Doctor",

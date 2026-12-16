@@ -229,6 +229,14 @@ class LibraryRepository(private val context: Context) {
         return updated
     }
 
+    /** Jeux situés sous [rootPath] dont le dossier ou le ZIP a disparu. Vide si la racine est illisible. */
+    fun missingGames(rootPath: String, existing: List<GameProfile>): List<GameProfile> {
+        val root = File(rootPath)
+        if (root.listFiles() == null) return emptyList()
+        val prefix = root.absolutePath.trimEnd('/') + "/"
+        return existing.filter { it.path.startsWith(prefix) && !File(it.path).exists() }
+    }
+
     fun stateFile(gameId: String, slot: Int = 1): File = File(savesDir, "${gameId}_slot${slot}.state")
 
     /**

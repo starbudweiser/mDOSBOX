@@ -116,6 +116,7 @@
   "shader.sharp": "Sharp (Pixels nets)",
   "shader.none": "Aucun shader",
   "scan.folder": "Scanner un dossier…",
+  "scan.removed": "%d jeu(x) retiré(s) (dossier disparu)",
   "scan.result": "%d jeu(x) détecté(s) et auto-configuré(s)",
   "scan.none": "Aucun nouveau jeu MS-DOS détecté dans ce dossier",
   "doctor.title": "Docteur DOS",

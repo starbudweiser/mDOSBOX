@@ -443,4 +443,21 @@ final class mDOSBOXCoreTests: XCTestCase {
         XCTAssertEqual(GLShader.hd2dLiving.dosboxValue, "mdosbox/hd2d-living")
         XCTAssertEqual(GLShader.gouacheHd2d.dosboxValue, "mdosbox/gouache-hd2d")
     }
+
+    @MainActor
+    func testRescanRemovesGamesWhoseFolderIsGone() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root.appendingPathComponent("KEPT"), withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        let store = LibraryStore(libraryURL: root.appendingPathComponent("library.json"),
+                                 settingsURL: root.appendingPathComponent("settings.json"))
+        store.games = ["KEPT", "GONE"].map {
+            GameProfile(title: $0, folderPath: root.appendingPathComponent($0).path, executable: "A.EXE")
+        } + [GameProfile(title: "OUTSIDE", folderPath: "/nowhere/OUTSIDE", executable: "A.EXE")]
+
+        XCTAssertEqual(store.removeMissingGames(under: root.appendingPathComponent("unplugged")), 0)
+        XCTAssertEqual(store.removeMissingGames(under: root), 1)
+        XCTAssertEqual(store.games.map(\.title), ["KEPT", "OUTSIDE"])
+    }
 }

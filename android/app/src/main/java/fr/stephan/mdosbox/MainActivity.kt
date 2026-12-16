@@ -79,6 +79,15 @@ class MainActivity : ComponentActivity() {
                 Thread {
                     File(targetPath).mkdirs()
                     var addedCount = 0
+                    val gone = repo.missingGames(targetPath, snapshot).map { it.id }.toSet()
+                    if (gone.isNotEmpty()) {
+                        runOnUiThread {
+                            val next = games.filterNot { it.id in gone }
+                            games = next
+                            if (selectedId in gone) selectedId = next.firstOrNull()?.id
+                            repo.saveGames(next)
+                        }
+                    }
                     repo.scanDosRootProgressive(
                         rootPath = targetPath,
                         existing = snapshot,
@@ -103,8 +112,12 @@ class MainActivity : ComponentActivity() {
                     runOnUiThread {
                         isScanning = false
                         scanStatusText = null
-                        if (addedCount > 0) {
-                            bannerMessage = Localization.t("scan.result", addedCount.toString())
+                        val parts = buildList {
+                            if (addedCount > 0) add(Localization.t("scan.result", addedCount))
+                            if (gone.isNotEmpty()) add(Localization.t("scan.removed", gone.size))
+                        }
+                        if (parts.isNotEmpty()) {
+                            bannerMessage = parts.joinToString(" · ")
                         } else if (!silentIfNone) {
                             bannerMessage = Localization.t("scan.none")
                         }

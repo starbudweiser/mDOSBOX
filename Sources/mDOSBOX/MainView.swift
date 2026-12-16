@@ -1030,12 +1030,16 @@ struct MainView: View {
             autoConfigBanner = nil
             let hasMt32 = engine.hasMt32Roms
             Task {
+                let removed = store.removeMissingGames(under: url)
                 let added = await store.scanAndAutoConfigureFolderAsync(at: url, hasMt32Roms: hasMt32) { itemName in
                     scanStatusText = L("scan.progress.item", itemName)
                 }
                 isScanning = false
                 scanStatusText = nil
-                autoConfigBanner = added > 0 ? L("scan.result", added) : L("scan.none")
+                var parts: [String] = []
+                if added > 0 { parts.append(L("scan.result", added)) }
+                if removed > 0 { parts.append(L("scan.removed", removed)) }
+                autoConfigBanner = parts.isEmpty ? L("scan.none") : parts.joined(separator: " · ")
             }
         }
     }

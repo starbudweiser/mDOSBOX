@@ -222,6 +222,27 @@ public final class LibraryStore: ObservableObject {
         return addedCount
     }
 
+    /// Retire les jeux situés sous `rootURL` dont le dossier n'existe plus (supprimé ou renommé).
+    /// Sans effet si `rootURL` est illisible (disque débranché).
+    @discardableResult
+    public func removeMissingGames(under rootURL: URL) -> Int {
+        let fm = FileManager.default
+        let root = rootURL.standardizedFileURL.path
+        guard (try? fm.contentsOfDirectory(atPath: root)) != nil else { return 0 }
+        let prefix = root.hasSuffix("/") ? root : root + "/"
+        let before = games.count
+        games.removeAll { game in
+            let path = URL(fileURLWithPath: AppPaths.expandTilde(game.folderPath)).standardizedFileURL.path
+            return path.hasPrefix(prefix) && !fm.fileExists(atPath: path)
+        }
+        let removed = before - games.count
+        if removed > 0 {
+            if !games.contains(where: { $0.id == selectedGameID }) { selectedGameID = games.first?.id }
+            saveLibrary()
+        }
+        return removed
+    }
+
     /// Variante asynchrone non-bloquante : scanne en arrière-plan et ajoute chaque jeu
     /// détecté en temps réel sur le MainActor avec notification de progression.
     public func scanAndAutoConfigureFolderAsync(
