@@ -10,7 +10,7 @@
 
 */
 
-// mDOSBOX / mSCUMM Portable Shader — Gouache + HD-2D (Kuwahara Gouache + Tilt-Shift Diorama + Bloom + Rim-Light)
+// mDOSBOX — Gouache + HD-2D
 
 #if defined(VERTEX)
 
@@ -32,139 +32,119 @@ uniform vec2 INPUT_SIZE_0;
 uniform sampler2D INPUT_TEXTURE_0;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
-vec3 toLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
-vec3 toSRGB(vec3 c) { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
 
-vec2 clampUV(vec2 uv) {
-    vec2 halfPx = 0.5 / max(INPUT_SIZE_0, vec2(1.0));
-    return clamp(uv, halfPx, vec2(1.0) - halfPx);
+vec3 texel(vec2 i) {
+    return texture(INPUT_TEXTURE_0, (clamp(i, vec2(0.0), INPUT_SIZE_0 - 1.0) + 0.5) / INPUT_SIZE_0).rgb;
 }
 
-vec3 sampleGouache(vec2 uv) {
-    vec2 px = 1.0 / max(INPUT_SIZE_0, vec2(1.0));
-    vec3 orig = texture(INPUT_TEXTURE_0, clampUV(uv)).rgb;
-
-    vec3 m[4];
-    vec3 s[4];
-    for (int k = 0; k < 4; ++k) {
-        m[k] = vec3(0.0);
-        s[k] = vec3(0.0);
-    }
-
-    for (int j = -2; j <= 0; ++j) {
-        for (int i = -2; i <= 0; ++i) {
-            vec3 c0 = texture(INPUT_TEXTURE_0, clampUV(uv + vec2(float(i), float(j)) * px)).rgb;
-            m[0] += c0; s[0] += c0 * c0;
-            vec3 c1 = texture(INPUT_TEXTURE_0, clampUV(uv + vec2(float(-i), float(j)) * px)).rgb;
-            m[1] += c1; s[1] += c1 * c1;
-            vec3 c2 = texture(INPUT_TEXTURE_0, clampUV(uv + vec2(float(i), float(-j)) * px)).rgb;
-            m[2] += c2; s[2] += c2 * c2;
-            vec3 c3 = texture(INPUT_TEXTURE_0, clampUV(uv + vec2(float(-i), float(-j)) * px)).rgb;
-            m[3] += c3; s[3] += c3 * c3;
+// Couleurs voisines (tramage, dégradés) fondues ; traits, texte et contours intacts.
+vec3 flatTexel(vec2 i) {
+    vec3 c = texel(i);
+    vec3 sum = c;
+    float total = 1.0;
+    for (int y = -2; y <= 2; ++y) {
+        for (int x = -2; x <= 2; ++x) {
+            int d = abs(x) + abs(y);
+            if (d == 0 || d > 2) continue;
+            vec3 n = texel(i + vec2(float(x), float(y)));
+            float w = smoothstep(0.24, 0.08, distance(n, c)) / float(d);
+            sum += n * w;
+            total += w;
         }
     }
+    return sum / total;
+}
 
-    float minVar = 1e6;
-    vec3 kuwahara = orig;
-    for (int k = 0; k < 4; ++k) {
-        vec3 mean = m[k] / 9.0;
-        vec3 variance = abs(s[k] / 9.0 - mean * mean);
-        float v = variance.r + variance.g + variance.b;
-        if (v < minVar) {
-            minVar = v;
-            kuwahara = mean;
-        }
+bool sim(vec3 a, vec3 b) { return distance(a, b) < 0.22; }
+
+// Agrandissement lissé : les escaliers deviennent des courbes, sans mélanger les aplats.
+vec3 smoothUpscale(vec2 p, bool paint) {
+    vec2 i = floor(p);
+    vec2 f = p - i - 0.5;
+    vec2 s = vec2(f.x < 0.0 ? -1.0 : 1.0, f.y < 0.0 ? -1.0 : 1.0);
+    vec2 aa = max(fwidth(p), vec2(0.001));
+    vec3 C = paint ? flatTexel(i) : texel(i);
+    vec3 H = paint ? flatTexel(i + vec2(s.x, 0.0)) : texel(i + vec2(s.x, 0.0));
+    vec3 V = paint ? flatTexel(i + vec2(0.0, s.y)) : texel(i + vec2(0.0, s.y));
+    if (sim(H, V) && !sim(C, H)
+        && !sim(H, texel(i - vec2(0.0, s.y))) && !sim(V, texel(i - vec2(s.x, 0.0)))) {
+        float d = abs(f.x) + abs(f.y);
+        float e = 0.7 * (aa.x + aa.y);
+        return mix(C, 0.5 * (H + V), smoothstep(0.5 - e, 0.5 + e, d));
     }
+    vec2 a = clamp((abs(f) - 0.5) / aa + 0.5, 0.0, 1.0);
+    return mix(mix(C, H, a.x), V, a.y);
+}
 
-    float lL = luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2(-px.x, 0.0))).rgb);
-    float lR = luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2( px.x, 0.0))).rgb);
-    float lU = luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2(0.0,  px.y))).rgb);
-    float lD = luma(texture(INPUT_TEXTURE_0, clampUV(uv + vec2(0.0, -px.y))).rgb);
-    float edge = clamp(length(vec2(lL - lR, lU - lD)) * 2.2, 0.0, 1.0);
-    float ink = smoothstep(0.32, 0.85, edge) * 0.34;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
-    float textSharp = smoothstep(0.65, 0.92, max(abs(luma(orig) - lL), abs(luma(orig) - lU)));
-    vec3 painted = mix(kuwahara, orig, textSharp * 0.55);
-    painted *= (1.0 - ink * (1.0 - textSharp * 0.7));
+float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 
-    float lum = luma(painted);
-    float maxC = max(painted.r, max(painted.g, painted.b));
-    float minC = min(painted.r, min(painted.g, painted.b));
-    float sat = (maxC - minC) / (maxC + 0.001);
-    float vibrance = (1.0 - sat) * 0.42 + 0.14;
-    painted = mix(vec3(lum), painted, 1.0 + vibrance);
-    painted = pow(clamp(painted, 0.0, 1.0), vec3(0.94));
-    return clamp(painted * vec3(1.02, 1.00, 0.96), 0.0, 1.0);
+// Trait de pinceau : bord légèrement irrégulier + grain de papier.
+vec3 gouacheBase(vec2 uv, float yTop) {
+    vec2 p = uv * INPUT_SIZE_0;
+    vec2 wobble = vec2(noise(p * 0.38), noise(p * 0.38 + 17.0)) - 0.5;
+    return smoothUpscale(p + wobble * (yTop < 0.72 ? 0.6 : 0.0), true);
+}
+
+vec3 gouacheFinish(vec3 col, vec2 uv) {
+    vec2 p = uv * INPUT_SIZE_0;
+    float lum = luma(col);
+    col = clamp(mix(vec3(lum), col, 1.14), 0.0, 1.0);
+    float grain = noise(p * 2.6) * 0.65 + noise(vec2(p.x * 0.7, p.y * 3.5)) * 0.35 - 0.5;
+    return clamp(col + grain * 0.11 * (1.0 - lum * 0.6) * smoothstep(0.03, 0.2, lum), 0.0, 1.0);
+}
+
+vec3 softTexel(vec2 p) {
+    vec2 q = p - 0.5;
+    vec2 i = floor(q);
+    vec2 f = q - i;
+    return mix(mix(texel(i), texel(i + vec2(1.0, 0.0)), f.x),
+               mix(texel(i + vec2(0.0, 1.0)), texel(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// yTop : 0 en haut de l'écran, 1 en bas. La barre des verbes (y >= 0.72) n'est pas retouchée.
+vec3 hd2dLight(vec3 col, vec2 uv, float yTop, float flicker) {
+    if (yTop >= 0.72) return col;
+    vec2 p = uv * INPUT_SIZE_0;
+    vec3 glow = vec3(0.0);
+    vec3 haze = vec3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 32; ++i) {
+        float r = 1.0 + 8.0 * sqrt((float(i) + 0.5) / 32.0);
+        float a = float(i) * 2.399963;
+        vec3 s = softTexel(p + vec2(cos(a), sin(a)) * r);
+        float w = exp(-r * r / 34.0);
+        glow += s * smoothstep(0.55, 0.92, luma(s)) * w;
+        haze += s * w;
+        total += w;
+    }
+    glow /= total;
+    haze /= total;
+
+    // Halo des sources claires (mode « écran » : jamais de blanc brûlé)
+    col += (1.0 - col) * glow * vec3(0.55, 0.47, 0.34) * flicker;
+    // Lumière ambiante colorée qui déborde sur les zones sombres voisines
+    col += haze * (1.0 - col) * (1.0 - luma(col)) * 0.22;
+    // Contraste doux, ombres froides et lumières chaudes
+    col = mix(col, col * col * (3.0 - 2.0 * col), 0.30);
+    col *= mix(vec3(0.90, 0.95, 1.10), vec3(1.05, 1.01, 0.95), smoothstep(0.15, 0.75, luma(col)));
+    // Profondeur : vignette sur la seule zone de jeu
+    vec2 v = vec2(uv.x - 0.5, (yTop - 0.36) * 1.35);
+    col *= 1.0 - 0.45 * smoothstep(0.12, 0.45, dot(v, v));
+    return clamp(col, 0.0, 1.0);
 }
 
 void main()
 {
-    vec2 px = 1.0 / max(INPUT_SIZE_0, vec2(1.0));
-    float yFromTop = 1.0 - v_uv.y;
-    float sceneMask = 1.0 - smoothstep(0.76, 0.86, yFromTop);
-
-    vec3 col = sampleGouache(v_uv);
-
-    float focusDist = abs(yFromTop - 0.52);
-    float tiltBlur = smoothstep(0.16, 0.48, focusDist) * sceneMask * 0.78;
-    if (tiltBlur > 0.02) {
-        vec3 bokeh = vec3(0.0);
-        float rad = 2.6 * tiltBlur + 0.8;
-        for (int i = 0; i < 8; ++i) {
-            float a = float(i) * 0.78539816;
-            bokeh += texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(cos(a), sin(a)) * px * rad)).rgb;
-        }
-        col = mix(col, bokeh / 8.0, tiltBlur);
-    }
-
-    float lL = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(-px.x, 0.0))).rgb);
-    float lR = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2( px.x, 0.0))).rgb);
-    float lU = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(0.0,  px.y))).rgb);
-    float lD = luma(texture(INPUT_TEXTURE_0, clampUV(v_uv + vec2(0.0, -px.y))).rgb);
-    vec3 normal = normalize(vec3((lL - lR) * 2.8, (lU - lD) * 2.8, 0.52));
-
-    vec3 bloomAccum = vec3(0.0);
-    vec2 lightVec = vec2(0.0);
-    vec3 lightCol = vec3(0.0);
-    float lightWeight = 0.0;
-
-    for (int i = 0; i < 8; ++i) {
-        float ang = float(i) * 0.78539816;
-        vec2 dir = vec2(cos(ang), sin(ang));
-        vec3 s1 = texture(INPUT_TEXTURE_0, clampUV(v_uv + dir * px * 5.0)).rgb;
-        vec3 s2 = texture(INPUT_TEXTURE_0, clampUV(v_uv + dir * px * 14.0)).rgb;
-        float em1 = smoothstep(0.42, 0.90, max(luma(s1), max(s1.r, s1.g) * 0.95));
-        float em2 = smoothstep(0.46, 0.92, max(luma(s2), max(s2.r, s2.g) * 0.95));
-        bloomAccum += s1 * em1 * 0.65 + s2 * em2 * 0.35;
-        float w = em1 * 0.7 + em2 * 0.3;
-        lightVec += dir * w;
-        lightCol += (s1 * em1 + s2 * em2 * 0.5);
-        lightWeight += w;
-    }
-    bloomAccum /= 8.0;
-
-    vec3 linCol = toLinear(col);
-    if (lightWeight > 0.01) {
-        vec3 normLightDir = normalize(vec3(lightVec, 0.40 * lightWeight + 0.25));
-        float ndotl = max(dot(normal, normLightDir), 0.0);
-        vec3 avgLight = lightCol / max(lightWeight, 0.001);
-        linCol += linCol * avgLight * (0.45 + 1.15 * ndotl) * min(lightWeight * 0.34, 0.58) * sceneMask;
-    }
-
-    float sunRim = max(dot(normal, normalize(vec3(0.6, 0.6, 0.45))), 0.0);
-    linCol += linCol * vec3(1.18, 0.96, 0.74) * pow(sunRim, 2.0) * 0.26 * sceneMask;
-    linCol += toLinear(bloomAccum) * 0.78 * (0.45 + 0.55 * sceneMask);
-
-    float atmo = smoothstep(0.32, 0.04, yFromTop) * sceneMask * 0.16;
-    linCol = mix(linCol, linCol * vec3(0.86, 0.94, 1.14) + vec3(0.015, 0.024, 0.045), atmo);
-
-    vec3 mapped = (linCol * (2.51 * linCol + 0.03)) / (linCol * (2.43 * linCol + 0.59) + 0.14);
-    vec3 finalCol = mix(toSRGB(linCol), toSRGB(mapped), 0.72 * sceneMask);
-
-    vec2 vPos = v_uv - vec2(0.5);
-    float vig = 1.0 - dot(vPos, vPos) * 0.38 * sceneMask;
-    finalCol *= clamp(vig, 0.72, 1.0);
-    FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
+    vec3 col = gouacheFinish(hd2dLight(gouacheBase(v_uv, 1.0 - v_uv.y), v_uv, 1.0 - v_uv.y, 1.0), v_uv);
+    FragColor = vec4(col, 1.0);
 }
 
 #endif
