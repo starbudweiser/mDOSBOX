@@ -33,6 +33,9 @@ uniform sampler2D INPUT_TEXTURE_0;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
+// Fondu des effets avant la barre des verbes : pas de coupure visible en plein écran.
+float sceneFade(float yTop) { return 1.0 - smoothstep(0.58, 0.72, yTop); }
+
 vec3 texel(vec2 i) {
     return texture(INPUT_TEXTURE_0, (clamp(i, vec2(0.0), INPUT_SIZE_0 - 1.0) + 0.5) / INPUT_SIZE_0).rgb;
 }
@@ -90,7 +93,7 @@ float noise(vec2 p) {
 vec3 gouacheBase(vec2 uv, float yTop) {
     vec2 p = uv * INPUT_SIZE_0;
     vec2 wobble = vec2(noise(p * 0.38), noise(p * 0.38 + 17.0)) - 0.5;
-    return smoothUpscale(p + wobble * (yTop < 0.72 ? 0.6 : 0.0), true);
+    return smoothUpscale(p + wobble * 0.6 * sceneFade(yTop), true);
 }
 
 vec3 gouacheFinish(vec3 col, vec2 uv) {

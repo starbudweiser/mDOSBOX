@@ -33,6 +33,9 @@ uniform sampler2D INPUT_TEXTURE_0;
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
+// Fondu des effets avant la barre des verbes : pas de coupure visible en plein écran.
+float sceneFade(float yTop) { return 1.0 - smoothstep(0.58, 0.72, yTop); }
+
 vec3 texel(vec2 i) {
     return texture(INPUT_TEXTURE_0, (clamp(i, vec2(0.0), INPUT_SIZE_0 - 1.0) + 0.5) / INPUT_SIZE_0).rgb;
 }
@@ -90,7 +93,7 @@ float noise(vec2 p) {
 vec3 gouacheBase(vec2 uv, float yTop) {
     vec2 p = uv * INPUT_SIZE_0;
     vec2 wobble = vec2(noise(p * 0.38), noise(p * 0.38 + 17.0)) - 0.5;
-    return smoothUpscale(p + wobble * (yTop < 0.72 ? 0.6 : 0.0), true);
+    return smoothUpscale(p + wobble * 0.6 * sceneFade(yTop), true);
 }
 
 vec3 gouacheFinish(vec3 col, vec2 uv) {
@@ -109,9 +112,11 @@ vec3 softTexel(vec2 p) {
                mix(texel(i + vec2(0.0, 1.0)), texel(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// yTop : 0 en haut de l'écran, 1 en bas. La barre des verbes (y >= 0.72) n'est pas retouchée.
+// yTop : 0 en haut de l'écran, 1 en bas. La barre des verbes (y >= 0.72) n'est pas retouchée ; fondu à partir de 0.58.
 vec3 hd2dLight(vec3 col, vec2 uv, float yTop, float flicker) {
-    if (yTop >= 0.72) return col;
+    float fade = sceneFade(yTop);
+    if (fade <= 0.0) return col;
+    vec3 base = col;
     vec2 p = uv * INPUT_SIZE_0;
     vec3 glow = vec3(0.0);
     vec3 haze = vec3(0.0);
@@ -138,7 +143,7 @@ vec3 hd2dLight(vec3 col, vec2 uv, float yTop, float flicker) {
     // Profondeur : vignette sur la seule zone de jeu
     vec2 v = vec2(uv.x - 0.5, (yTop - 0.36) * 1.35);
     col *= 1.0 - 0.45 * smoothstep(0.12, 0.45, dot(v, v));
-    return clamp(col, 0.0, 1.0);
+    return mix(base, clamp(col, 0.0, 1.0), fade);
 }
 
 void main()
