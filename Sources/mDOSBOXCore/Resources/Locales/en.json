@@ -299,5 +299,6 @@
   "err.windowsNE": "%@ is a 16-bit Windows (NE) program. It requires Windows 3.1 installed inside DOSBox.",
   "err.dosboxExit": "DOSBox Staging exited with code %d. Check the Log for details.",
   "scan.progress": "Scanning DOS folder…",
-  "scan.progress.item": "Scanning: %@…"
+  "scan.progress.item": "Scanning: %@…",
+  "unit.mb": "MB"
 }

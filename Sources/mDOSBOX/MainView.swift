@@ -752,11 +752,11 @@ struct MainView: View {
                     get: { game.ramMB },
                     set: { v in mutate(game) { $0.ramMB = v } }
                 ), label: game.ramDisplay) {
-                    Text("4 Mo").tag(4)
-                    Text("8 Mo").tag(8)
-                    Text("16 Mo").tag(16)
-                    Text("32 Mo").tag(32)
-                    Text("64 Mo").tag(64)
+                    Text("4 \(L("unit.mb"))").tag(4)
+                    Text("8 \(L("unit.mb"))").tag(8)
+                    Text("16 \(L("unit.mb"))").tag(16)
+                    Text("32 \(L("unit.mb"))").tag(32)
+                    Text("64 \(L("unit.mb"))").tag(64)
                 }
             }
         }

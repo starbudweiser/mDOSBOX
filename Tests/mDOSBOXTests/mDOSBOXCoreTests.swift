@@ -3,6 +3,15 @@ import XCTest
 
 final class mDOSBOXCoreTests: XCTestCase {
 
+    func testSizeLabelsFollowTheLanguageUnit() {
+        let pack = AudioLibraryManager.catalog[0]
+        Localization.shared.setLanguagePreference("en")
+        XCTAssertEqual(pack.sizeLabel, "5.7 MB")
+        Localization.shared.setLanguagePreference("fr")
+        XCTAssertEqual(pack.sizeLabel, "5,7 Mo")
+        Localization.shared.setLanguagePreference("system")
+    }
+
     func testAllFourLocalesHaveIdenticalKeysAndAboutKeys() {
         let fr = Localization.shared.allKeys(for: "fr")
         let en = Localization.shared.allKeys(for: "en")

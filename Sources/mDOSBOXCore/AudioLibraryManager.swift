@@ -4,7 +4,7 @@ public struct SoundfontPack: Identifiable, Equatable, Sendable {
     public let id: String
     public let fileName: String
     public let title: String
-    public let sizeLabel: String
+    public let sizeMB: Double
     public let descKey: String
     public let downloadURL: URL
     public let bundled: Bool
@@ -13,7 +13,7 @@ public struct SoundfontPack: Identifiable, Equatable, Sendable {
         id: String,
         fileName: String,
         title: String,
-        sizeLabel: String,
+        sizeMB: Double,
         descKey: String,
         downloadURL: URL,
         bundled: Bool = false
@@ -21,10 +21,18 @@ public struct SoundfontPack: Identifiable, Equatable, Sendable {
         self.id = id
         self.fileName = fileName
         self.title = title
-        self.sizeLabel = sizeLabel
+        self.sizeMB = sizeMB
         self.descKey = descKey
         self.downloadURL = downloadURL
         self.bundled = bundled
+    }
+
+    /// Size with the language's decimal separator and unit (MB, Mo).
+    public var sizeLabel: String {
+        let number = sizeMB.truncatingRemainder(dividingBy: 1) == 0
+            ? String(format: "%.0f", sizeMB)
+            : String(format: "%.1f", locale: Locale(identifier: Localization.shared.currentLanguage), sizeMB)
+        return "\(number) \(L("unit.mb"))"
     }
 }
 
@@ -36,7 +44,7 @@ public enum AudioLibraryManager {
             id: "timgm6mb",
             fileName: bundledSF2Name,
             title: "TimGM6mb (GM)",
-            sizeLabel: "5,7 Mo",
+            sizeMB: 5.7,
             descKey: "settings.audio.pack.timgm",
             downloadURL: URL(string: "https://raw.githubusercontent.com/craffel/pretty-midi/main/pretty_midi/TimGM6mb.sf2")!,
             bundled: true
@@ -45,7 +53,7 @@ public enum AudioLibraryManager {
             id: "generaluser_gs",
             fileName: "GeneralUser-GS.sf2",
             title: "GeneralUser GS (SC-55)",
-            sizeLabel: "31 Mo",
+            sizeMB: 31,
             descKey: "settings.audio.pack.generaluser",
             downloadURL: URL(string: "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/main/GeneralUser-GS.sf2")!
         ),
@@ -53,7 +61,7 @@ public enum AudioLibraryManager {
             id: "fluidr3_gm",
             fileName: "FluidR3_GM.sf2",
             title: "FluidR3 GM (Symphonique)",
-            sizeLabel: "141 Mo",
+            sizeMB: 141,
             descKey: "settings.audio.pack.fluidr3",
             downloadURL: URL(string: "https://raw.githubusercontent.com/urish/cinto/master/media/FluidR3%20GM.sf2")!
         )

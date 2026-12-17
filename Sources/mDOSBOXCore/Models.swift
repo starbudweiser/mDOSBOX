@@ -441,7 +441,7 @@ public struct GameProfile: Codable, Identifiable, Equatable, Sendable {
         if xms { parts.append("XMS") }
         if ems { parts.append("EMS") }
         let memType = parts.isEmpty ? "Conv." : parts.joined(separator: " + ")
-        return "\(ramMB) Mo · \(memType)"
+        return "\(ramMB) \(L("unit.mb")) · \(memType)"
     }
 
     public var cyclesDisplay: String {
