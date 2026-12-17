@@ -1,12 +1,10 @@
-# Architecture de mDOSBOX Android (Huion Note E)
+# Architecture de mDOSBOX Android
 
-## 1. Cible matérielle (vérifiée via ADB)
+## 1. Appareils visés
 
-- **Appareil** : Huion Note E (`X50`, `G2DL3SH00936`)
-- **OS** : Android 15 (API 35)
-- **CPU / ABI** : MediaTek Helio G99, `arm64-v8a` (6 Go RAM, 128 Go stockage)
-- **Écran** : 8,4" IPS LCD couleur mat anti-reflet, `1920 × 1200` (16:10, 60 Hz)
-- **Stylet** : Huion PW510 EMR (survol sans contact `ACTION_HOVER_MOVE`, bouton latéral `BUTTON_STYLUS_PRIMARY`, pointe = clic gauche)
+- **Appareils** : tablettes et téléphones Android, `arm64-v8a`, Android 10 (API 29) ou plus, OpenGL ES 3.0.
+- **Écran** : toute taille et toute résolution. Mise en page à deux colonnes à partir de 600 dp de large en paysage, une colonne sinon. La résolution et la fréquence affichées sont lues sur l'appareil.
+- **Saisie** : doigt (pavé tactile ou clic direct) et, si l'appareil en a un, stylet (survol, gomme ou bouton = clic droit). Rien n'exige un stylet.
 
 ---
 
@@ -20,7 +18,7 @@ Deux options possibles (à valider avant codage) :
    - Piloté par un pont JNI C++ léger (`native/dosbox_bridge.cpp`) connecté à :
      - `GLSurfaceView` (OpenGL ES 3.0 avec shaders CRT adaptatif / Sharp / ratio 4:3)
      - `AudioTrack` / `AAudio` stéréo 48 kHz faible latence
-     - Entrées natives Android : **stylet EMR PW510** (survol = souris DOS absolue/précise, pointe = clic gauche, bouton stylet = clic droit), tactile (trackpad relatif ou clic direct), clavier MS-DOS virtuel escamotable, pad virtuel et manettes Bluetooth/USB.
+     - Entrées natives Android : **stylet (si présent)** (survol = souris DOS absolue/précise, pointe = clic gauche, bouton stylet = clic droit), tactile (trackpad relatif ou clic direct), clavier MS-DOS virtuel escamotable, pad virtuel et manettes Bluetooth/USB.
 2. **Option alternative — Compilation croisée NDK de `dosbox-staging` C++23 + SDL2** :
    - Beaucoup plus complexe (pas de support Android officiel upstream, ~10 dépendances C/C++ à cross-compiler en ARM64 NDK, pas de save states).
 
@@ -64,7 +62,7 @@ android/
                 ├── LibraryScreen.kt     # Écrans 1 (paysage) & 3 (portrait)
                 ├── AddGameDialog.kt     # Import dossier/.ZIP + Config Auto
                 ├── GameOverlay.kt       # Rails latéraux + Clavier MS-DOS + D-Pad + Save/Load
-                ├── SettingsScreen.kt    # Écran 4 (Thème, Langue, Stylet PW510, ROMs/SF2)
+                ├── SettingsScreen.kt    # Écran 4 (Thème, Langue, Stylet, ROMs/SF2)
                 └── AboutDialog.kt       # À propos (Starbudweiser & Antigravity, MIT, Soutenir)
 ```
 
@@ -74,5 +72,5 @@ android/
 
 - Prérequis à installer sur le Mac (une seule fois) : `openjdk@21`, Android SDK command-line tools (`platforms;android-35`, `build-tools;35.0.0`, `ndk;27.2.12479018`, `cmake;3.22.1`).
 - Build APK : `./gradlew assembleDebug` (ou `assembleRelease`).
-- Installation directe sur la Huion Note E connectée en USB : `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+- Installation directe sur un appareil connecté en USB : `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 - Transfert des jeux MS-DOS : dossier `/sdcard/DOS/` (accessible depuis le Mac via **mMTP** ou `adb push`).

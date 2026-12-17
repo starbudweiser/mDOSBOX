@@ -1,5 +1,6 @@
 package fr.stephan.mdosbox.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import fr.stephan.mdosbox.R
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.SpanStyle
@@ -75,7 +79,8 @@ fun LibraryScreen(
 ) {
     val p = LocalFlatPalette.current
     val config = LocalConfiguration.current
-    val isLandscape = config.screenWidthDp >= config.screenHeightDp
+    val isLandscape = config.screenWidthDp >= 600 && config.screenHeightDp >= 540 && config.screenWidthDp >= config.screenHeightDp
+    val narrow = config.screenWidthDp < 480
 
     val filtered = remember(games, filter, searchQuery) {
         val q = searchQuery.trim().lowercase()
@@ -109,6 +114,7 @@ fun LibraryScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             BrandTitle(16)
+            if (!narrow) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -123,6 +129,7 @@ fun LibraryScreen(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            }
             Spacer(Modifier.weight(1f))
             if (isLandscape) {
                 FlatActionButton(
@@ -130,14 +137,27 @@ fun LibraryScreen(
                     onClick = onLaunchPrompt
                 )
             }
-            FlatActionButton(
-                text = if (isScanning) Localization.androidString("and.scanning.start") else Localization.androidString("and.scanFolder"),
-                onClick = { if (!isScanning) onPickAndScanFolder() }
-            )
-            FlatActionButton(
-                text = "+ ${Localization.t("titlebar.add")}",
-                onClick = onAddManual
-            )
+            if (narrow) {
+                FlatIconSquareButton(
+                    icon = Icons.Rounded.FolderOpen,
+                    contentDesc = Localization.androidString("and.scanFolder"),
+                    onClick = { if (!isScanning) onPickAndScanFolder() }
+                )
+                FlatIconSquareButton(
+                    icon = Icons.Rounded.Add,
+                    contentDesc = Localization.t("titlebar.add"),
+                    onClick = onAddManual
+                )
+            } else {
+                FlatActionButton(
+                    text = if (isScanning) Localization.androidString("and.scanning.start") else Localization.androidString("and.scanFolder"),
+                    onClick = { if (!isScanning) onPickAndScanFolder() }
+                )
+                FlatActionButton(
+                    text = "+ ${Localization.t("titlebar.add")}",
+                    onClick = onAddManual
+                )
+            }
             FlatIconSquareButton(
                 icon = Icons.Rounded.Tune,
                 contentDesc = Localization.t("titlebar.settings"),
@@ -181,7 +201,7 @@ fun LibraryScreen(
         }
 
         if (isLandscape) {
-            // Mode Paysage (Huion Note E 1920x1200 -> 2 colonnes fidèles à la maquette)
+            // Paysage sur grand écran : 2 colonnes
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -266,6 +286,14 @@ private fun SidebarPane(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        Image(
+            painter = painterResource(R.drawable.mdosbox_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxWidth().height(64.dp)
+        )
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.border))
+
         SearchPill(searchQuery, onSearchChange)
 
         // Grille 2x2 symétrique des filtres
@@ -590,7 +618,7 @@ private fun MainDetailPane(
                 HardwareCard(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     title = "${Localization.t("card.video.title")} (GLES3)",
-                    subtitle = "1920 × 1200 · 60 Hz",
+                    subtitle = displaySummary(),
                     icon = Icons.Rounded.Monitor,
                     color = PastelColor.CYAN
                 ) {
@@ -713,16 +741,19 @@ private fun MainDetailPane(
             }
         }
 
-        // Pied de fiche (Docteur DOS + Stylet PW510)
-        val doctorReport = remember(game.id, game.path, game.executable, game.midiSynth) {
-            DOSDoctor.diagnoseAndPrepare(
-                gameFolder = java.io.File(game.path),
-                executable = game.executable,
-                midiAvailable = game.midiSynth != MidiSynth.NONE,
-                profilesDir = java.io.File(game.path),
-                gameId = game.id,
-                dryRun = true
-            )
+        // Pied de fiche (Docteur DOS)
+        // Diagnostic lancé hors du fil principal (lecture de fichiers), affiché dès qu'il est prêt.
+        val doctorReport by produceState<DOSDoctorReport?>(null, game.id, game.path, game.executable, game.midiSynth) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                DOSDoctor.diagnoseAndPrepare(
+                    gameFolder = java.io.File(game.path),
+                    executable = game.executable,
+                    midiAvailable = game.midiSynth != MidiSynth.NONE,
+                    profilesDir = java.io.File(game.path),
+                    gameId = game.id,
+                    dryRun = true
+                )
+            }
         }
         Row(
             modifier = Modifier
@@ -736,8 +767,8 @@ private fun MainDetailPane(
         ) {
             Box(Modifier.size(7.dp).clip(CircleShape).background(p.ok))
             Text(
-                text = if (doctorReport.hasFixes) {
-                    "${Localization.androidString("and.doctor")} : ${doctorReport.summary} · ${Localization.androidString("and.stylus.hint")}"
+                text = if (doctorReport?.hasFixes == true) {
+                    "${Localization.androidString("and.doctor")} : ${doctorReport?.summary} · ${Localization.androidString("and.stylus.hint")}"
                 } else {
                     Localization.androidString("and.stylus.hint")
                 },
@@ -1043,4 +1074,15 @@ fun FlatIconSquareButton(
     ) {
         Icon(icon, contentDesc, tint = p.text, modifier = Modifier.size(16.dp))
     }
+}
+
+/** Résolution et fréquence réelles de l'écran de l'appareil. */
+@Composable
+private fun displaySummary(): String {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val dm = ctx.resources.displayMetrics
+    val hz = (ctx.display?.refreshRate ?: 60f).let { Math.round(it) }
+    val w = maxOf(dm.widthPixels, dm.heightPixels)
+    val h = minOf(dm.widthPixels, dm.heightPixels)
+    return "$w × $h · $hz Hz"
 }

@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>mDOSBOX Android (Huion Note E) — Maquettes Flat Round</title>
+<title>mDOSBOX Android (tous appareils) — Maquettes Flat Round</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -105,7 +105,7 @@ body {
 .screen { display: none; }
 .screen.active { display: block; }
 
-/* Cadre tablette Huion Note E (8,4" 16:10 -> 1920x1200 -> échelle 1:2 = 960x600 paysage, 540x864 portrait) */
+/* Cadre tablette appareil Android (8,4" 16:10 -> 1920x1200 -> échelle 1:2 = 960x600 paysage, 540x864 portrait) */
 .tablet-bezel {
   display: inline-block;
   padding: 16px;
@@ -243,7 +243,7 @@ body {
   padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--t2);
 }
 
-/* ÉCRAN 2 : EN JEU SUR HUION NOTE E (CRT 4:3 + Stylet EMR + Clavier DOS compact) */
+/* ÉCRAN 2 : EN JEU (CRT 4:3 + Stylet EMR + Clavier DOS compact) */
 .play-shell {
   width: 960px;
   height: 600px;
@@ -328,7 +328,7 @@ body {
 .key.space { min-width: 150px; }
 .key.acc { background: #84c2ff; color: #062847; }
 
-/* ÉCRAN 3 : PORTRAIT (MODE CARNET HUION) */
+/* ÉCRAN 3 : PORTRAIT (MODE CARNET) */
 .port-body {
   padding: 0 10px 10px;
   display: flex; flex-direction: column; gap: 10px; min-height: 0;
@@ -341,7 +341,7 @@ body {
 .port-meta strong { display: block; font-size: 14px; }
 .port-meta span { font-size: 11.5px; color: var(--t2); }
 
-/* ÉCRAN 4 : RÉGLAGES ANDROID & STYLET HUION */
+/* ÉCRAN 4 : RÉGLAGES ANDROID & STYLET */
 .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
 .sgroup { background: var(--card); border: 0.5px solid var(--bd-s); border-radius: 12px; overflow: hidden; }
 .srow {
@@ -360,8 +360,8 @@ body {
 <body>
 
 <div class="page-top">
-  <h1><span class="brand-m">m</span>DOSBOX Android — Huion Note E (8,4" · 1920×1200)</h1>
-  <span class="sub">Design Socle Flat Round · Android 15 (arm64-v8a) · Stylet EMR PW510 natif</span>
+  <h1><span class="brand-m">m</span>DOSBOX Android — tablettes et téléphones</h1>
+  <span class="sub">Design Socle Flat Round · Android 15 (arm64-v8a) · Stylet pris en charge</span>
 </div>
 
 <div class="controls-bar">
@@ -369,7 +369,7 @@ body {
     <button data-s="1" class="on">1. Bibliothèque (Paysage)</button>
     <button data-s="2">2. En jeu + Stylet &amp; Clavier DOS</button>
     <button data-s="3">3. Mode Carnet (Portrait)</button>
-    <button data-s="4">4. Réglages &amp; Stylet Huion</button>
+    <button data-s="4">4. Réglages &amp; Stylet</button>
   </nav>
   <span class="seg" id="themeSeg">
     <button data-th="sombre" class="on">Sombre</button>
@@ -386,7 +386,7 @@ body {
         <div class="tablet-land">
           <header class="topbar">
             <div class="brand"><span class="m">m</span>DOSBOX</div>
-            <div class="status"><span class="dot"></span>DOSBox Pure · ARM64 · Stylet PW510 prêt</div>
+            <div class="status"><span class="dot"></span>DOSBox Pure · ARM64 · Stylet prêt</div>
             <div class="actions">
               <button class="btn" type="button">Invite C:\&gt;</button>
               <button class="btn" type="button">+ Ajouter</button>
@@ -412,7 +412,7 @@ body {
                 <div class="grow"><div class="gico c-lilac">BL</div><div class="gmeta"><span class="gtitle">Blood</span><span class="gsub">1997 · FPS</span></div><span class="gtag">SB16</span></div>
               </div>
               <div class="summary">
-                <strong>Stockage Huion Note E</strong>
+                <strong>Stockage appareil Android</strong>
                 <span class="mono">/sdcard/DOS · 6 jeux · 84 Go libres</span>
               </div>
             </aside>
@@ -454,7 +454,7 @@ body {
                 </div>
 
                 <div class="card">
-                  <div class="chead"><div class="cbadge c-mint">✎</div><div><div class="ctitle">Stylet Huion &amp; Lancement</div><div class="csub">PW510 EMR · Survol actif</div></div></div>
+                  <div class="chead"><div class="cbadge c-mint">✎</div><div><div class="ctitle">Stylet &amp; Lancement</div><div class="csub">EMR · Survol actif</div></div></div>
                   <div class="kv"><span>Mode entrée</span><span class="kv-pill">Stylet Souris Directe ▾</span></div>
                   <div class="kv"><span>Exécutable</span><span class="mono">MONKEY2.EXE</span></div>
                   <div class="kv"><span>Sauvegardes</span><strong>3 instantanés</strong></div>
@@ -462,7 +462,7 @@ body {
               </div>
 
               <div class="foot">
-                <span><span class="dot" style="display:inline-block;margin-right:6px"></span>Stylet PW510 : survol = curseur · pointe = clic gauche · bouton = clic droit</span>
+                <span><span class="dot" style="display:inline-block;margin-right:6px"></span>Stylet : survol = curseur · pointe = clic gauche · bouton = clic droit</span>
                 <div style="display:flex;gap:6px">
                   <button class="btn" type="button">Saves rapides</button>
                   <button class="btn" type="button">Journal</button>
@@ -495,7 +495,7 @@ body {
               <div class="crt-scene">
                 <h3>MONKEY ISLAND 2</h3>
                 <p>Scabb Island — Woodtick · Pointe du stylet = clic gauche</p>
-                <div class="stylus-cursor">✎ Survol PW510 détecté (x: 168, y: 112)</div>
+                <div class="stylus-cursor">✎ Survol stylet détecté (x: 168, y: 112)</div>
               </div>
               <div class="crt-verbs">
                 <span>Donner</span><span>Ouvrir</span><span>Fermer</span>
@@ -583,7 +583,7 @@ body {
             </div>
 
             <div class="summary" style="margin-top:auto">
-              <strong>Huion Note E · Stylet PW510 prêt</strong>
+              <strong>appareil Android · Stylet prêt</strong>
               <span>Transférez vos dossiers ou .ZIP dans /sdcard/DOS via mMTP ou USB</span>
             </div>
           </div>
@@ -591,7 +591,7 @@ body {
       </div>
     </section>
 
-    <!-- ÉCRAN 4 : RÉGLAGES & STYLET HUION -->
+    <!-- ÉCRAN 4 : RÉGLAGES & STYLET -->
     <section class="screen" data-screen="4">
       <div class="tablet-bezel">
         <div class="tablet-land">
@@ -609,8 +609,8 @@ body {
               </div>
 
               <div class="sgroup">
-                <div class="srow"><div><div class="stitle">Stylet Huion PW510 (EMR)</div><div class="ssub">Survol = déplacement précis de la souris DOS</div></div><div class="tog"><i></i></div></div>
-                <div class="srow"><div><div class="stitle">Bouton latéral du stylet</div><div class="ssub">Action en jeu</div></div><span class="kv-pill">Clic droit ▾</span></div>
+                <div class="srow"><div><div class="stitle">Stylet</div><div class="ssub">Survol = déplacement précis de la souris DOS</div></div><div class="tog"><i></i></div></div>
+                <div class="srow"><div><div class="stitle">Gomme ou bouton du stylet</div><div class="ssub">Action en jeu</div></div><span class="kv-pill">Clic droit ▾</span></div>
                 <div class="srow"><div><div class="stitle">ROMs Roland MT-32</div><div class="ssub mono">/sdcard/DOS/_roms</div></div><span class="kv-pill" style="color:var(--ok)">Installées</span></div>
                 <div class="srow"><div><div class="stitle">SoundFont FluidSynth (.SF2)</div><div class="ssub">SC-55.sf2 · 34 Mo</div></div><button class="btn" type="button">Importer…</button></div>
               </div>

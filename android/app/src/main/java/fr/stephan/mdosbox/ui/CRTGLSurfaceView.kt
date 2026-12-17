@@ -19,7 +19,7 @@ import javax.microedition.khronos.opengles.GL10
 /**
  * Vue OpenGL ES 3.0 affichant la vidéo DOSBox Pure avec les modes :
  *  - CRT Adaptatif (scanlines subtiles)
- *  - Restauration VGA 24-bit (De-Dither 2x2 + texte net + calibrage Dalle Mate Huion)
+ *  - Restauration VGA 24-bit (De-Dither 2x2 + texte net + calibrage dalle mate)
  *  - Gouache HDR (portable mSCUMM/mDOSBOX)
  *  - HD-2D Lumière Vivante (courbes lissées + halos + ambiance + profondeur)
  *  - Gouache + HD-2D (combiné)
@@ -66,7 +66,7 @@ class CRTGLSurfaceView(
 
     override fun onHoverEvent(event: MotionEvent): Boolean {
         if (!stylusHoverEnabled) return super.onHoverEvent(event)
-        val isStylus = event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS
+        val isStylus = isStylusTool(event)
         if (!isStylus && inputMode != InputControlMode.STYLUS_DIRECT) return super.onHoverEvent(event)
 
         val (nx, ny) = toViewportNormalized(event.x, event.y)
@@ -75,7 +75,7 @@ class CRTGLSurfaceView(
         when (event.actionMasked) {
             MotionEvent.ACTION_HOVER_ENTER,
             MotionEvent.ACTION_HOVER_MOVE -> {
-                val rightBtn = stylusButtonRightClick && (event.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
+                val rightBtn = isRightClick(event)
                 EngineBridge.nativeSetPointer(nx, ny, false)
                 EngineBridge.nativeSetMouse(0f, 0f, left = false, right = rightBtn, middle = false)
                 return true
@@ -85,8 +85,8 @@ class CRTGLSurfaceView(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val isStylus = event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS
-        val rightBtn = stylusButtonRightClick && (event.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
+        val isStylus = isStylusTool(event)
+        val rightBtn = isRightClick(event)
 
         if (isStylus || inputMode == InputControlMode.STYLUS_DIRECT) {
             val (nx, ny) = toViewportNormalized(event.x, event.y)
@@ -125,6 +125,19 @@ class CRTGLSurfaceView(
         }
         return true
     }
+
+    /** Pointe du stylet ou gomme (les stylets sans bouton latéral ont une gomme à l'autre bout). */
+    private fun isStylusTool(e: MotionEvent): Boolean {
+        val t = e.getToolType(0)
+        return t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER
+    }
+
+    /** Clic droit : bouton du stylet s'il existe, sinon la gomme. */
+    private fun isRightClick(e: MotionEvent): Boolean =
+        stylusButtonRightClick && (
+            e.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER ||
+            (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
+        )
 
     private fun toViewportNormalized(x: Float, y: Float): Pair<Float, Float> {
         val vp = renderer.viewportRect

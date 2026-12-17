@@ -16,7 +16,8 @@ let package = Package(
             path: "Sources/mDOSBOXCore",
             resources: [
                 .copy("Resources/Locales"),
-                .copy("Resources/Database")
+                .copy("Resources/Database"),
+                .copy("Resources/Logos")
             ],
             swiftSettings: [
                 .swiftLanguageMode(.v5)

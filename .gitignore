@@ -17,3 +17,5 @@ android/app/src/main/jniLibs/
 android/app/src/main/assets/soundfonts/
 *.jks
 *.keystore
+
+dev/work/

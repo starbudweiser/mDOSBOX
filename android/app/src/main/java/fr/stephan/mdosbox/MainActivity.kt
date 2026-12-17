@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +29,7 @@ import fr.stephan.mdosbox.theme.LocalFlatPalette
 import fr.stephan.mdosbox.ui.FlatActionButton
 import fr.stephan.mdosbox.ui.LibraryScreen
 import fr.stephan.mdosbox.ui.SettingsScreen
+import fr.stephan.mdosbox.ui.SplashOverlay
 import java.io.File
 
 class MainActivity : ComponentActivity() {
@@ -69,6 +71,7 @@ class MainActivity : ComponentActivity() {
             var isScanning by remember { mutableStateOf(false) }
             var scanStatusText by remember { mutableStateOf<String?>(null) }
             val hasPerm by storageGrantedState
+            var showSplash by rememberSaveable { mutableStateOf(true) }
 
             fun startScan(targetPath: String, silentIfNone: Boolean = false) {
                 if (isScanning) return
@@ -150,6 +153,7 @@ class MainActivity : ComponentActivity() {
             }
 
             FlatRoundTheme(settings.theme) {
+              Box(Modifier.fillMaxSize()) {
                 if (showSettings) {
                     SettingsScreen(
                         settings = settings,
@@ -181,10 +185,10 @@ class MainActivity : ComponentActivity() {
                             val now = System.currentTimeMillis()
                             games = games.map { if (it.id == game.id) it.copy(lastPlayedAt = now) else it }
                             repo.saveGames(games)
-                            startActivity(Intent(this, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
+                            startActivity(Intent(this@MainActivity, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
                         },
                         onLaunchPrompt = {
-                            startActivity(Intent(this, PlayActivity::class.java))
+                            startActivity(Intent(this@MainActivity, PlayActivity::class.java))
                         },
                         onAutoConfig = { game ->
                             val (configured, match) = db.applyAutoConfig(game, repo.hasMt32Roms())
@@ -250,6 +254,8 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
+                if (showSplash) SplashOverlay { showSplash = false }
+              }
             }
         }
     }

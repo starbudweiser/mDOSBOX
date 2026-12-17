@@ -52,7 +52,7 @@ data class InkStroke(
 )
 
 /**
- * Carnet d'Enquête manuscrit au Stylet PW510 (mode Grille ou Annotation sur capture figée).
+ * Carnet d'Enquête manuscrit au stylet (mode Grille ou Annotation sur capture figée).
  * Sauvegardé en PNG par jeu dans notes/<gameId>_note.png.
  */
 @Composable

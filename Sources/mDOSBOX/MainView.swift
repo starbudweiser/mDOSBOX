@@ -23,6 +23,7 @@ struct MainView: View {
     @State private var isScanning: Bool = false
     @State private var scanStatusText: String?
     @State private var mediaCounts: (images: Int, videos: Int) = (0, 0)
+    @State private var showSplash: Bool = true
 
     private var roundness: RoundnessLevel { store.settings.roundness }
     private var selectedGame: GameProfile? { store.selectedGame }
@@ -36,6 +37,11 @@ struct MainView: View {
         }
         .background(Theme.bg)
         .ignoresSafeArea(.container, edges: .top)
+        .overlay {
+            if showSplash {
+                SplashView { withAnimation(.easeOut(duration: 0.2)) { showSplash = false } }
+            }
+        }
         .sheet(isPresented: $showAddSheet, onDismiss: { pendingImportURL = nil }) {
             AddGameSheet(store: store, engine: engine, initialFolderURL: pendingImportURL)
                 .flatRoundSheet()
@@ -194,6 +200,21 @@ struct MainView: View {
     // MARK: - Colonne latérale (288 px)
     private var sidebar: some View {
         VStack(spacing: 10) {
+            // Logo mDOSBOX
+            if let logo = Logos.image("mdosbox-logo") {
+                VStack(spacing: 8) {
+                    Image(nsImage: logo)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(height: 84)
+                        .frame(maxWidth: .infinity)
+                    Rectangle()
+                        .fill(Theme.border)
+                        .frame(height: 0.5)
+                }
+                .padding(.top, 2)
+            }
             if store.games.isEmpty {
                 VStack(spacing: 6) {
                     Text(L("side.empty.title"))

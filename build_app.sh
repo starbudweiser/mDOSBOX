@@ -36,6 +36,7 @@ chmod +x "$APP/Contents/MacOS/mDOSBOX"
 # Ressources locales (Locales + Database + SoundFont GM embarqué)
 cp -R Sources/mDOSBOXCore/Resources/Locales "$APP/Contents/Resources/Locales"
 cp -R Sources/mDOSBOXCore/Resources/Database "$APP/Contents/Resources/Database"
+cp -R Sources/mDOSBOXCore/Resources/Logos "$APP/Contents/Resources/Logos"
 if [ -d Resources/SoundFonts ]; then
   cp -R Resources/SoundFonts "$APP/Contents/Resources/SoundFonts"
 fi

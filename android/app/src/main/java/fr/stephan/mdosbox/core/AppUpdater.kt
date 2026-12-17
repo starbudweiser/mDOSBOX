@@ -54,6 +54,13 @@ object AppUpdater {
         return false
     }
 
+    /** Seuls les fichiers publiés sur GitHub en HTTPS sont acceptés ; Android vérifie ensuite la signature de l'APK. */
+    fun isTrustedDownloadUrl(url: String): Boolean {
+        val u = try { URL(url) } catch (_: Exception) { return false }
+        val host = u.host.lowercase()
+        return u.protocol == "https" && (host == "github.com" || host.endsWith(".githubusercontent.com"))
+    }
+
     fun shouldAutoCheck(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val last = prefs.getLong(KEY_LAST_CHECK, 0L)
@@ -98,7 +105,7 @@ object AppUpdater {
                     }
                 }
             }
-            if (apkUrl.isEmpty()) {
+            if (apkUrl.isEmpty() || !isTrustedDownloadUrl(apkUrl)) {
                 return UpdateCheckResult.UpToDate
             }
             UpdateCheckResult.Available(
@@ -127,6 +134,10 @@ object AppUpdater {
                     connectTimeout = 20_000
                     readTimeout = 30_000
                     instanceFollowRedirects = true
+                }
+                if (!isTrustedDownloadUrl(info.apkUrl) || conn.responseCode != 200) {
+                    onFinished(false, "HTTP ${conn.responseCode}")
+                    return@Thread
                 }
                 val total = conn.contentLengthLong.coerceAtLeast(1L)
                 var downloaded = 0L
@@ -164,6 +175,7 @@ object AppUpdater {
                 context.startActivity(installIntent)
                 onFinished(true, null)
             } catch (e: Exception) {
+                File(File(context.cacheDir, "updates"), "mDOSBOX-${info.version}.apk").delete()
                 onFinished(false, e.localizedMessage ?: "Download error")
             }
         }.start()
