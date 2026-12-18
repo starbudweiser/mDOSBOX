@@ -18,7 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -154,6 +156,7 @@ class MainActivity : ComponentActivity() {
 
             FlatRoundTheme(settings.theme) {
               Box(Modifier.fillMaxSize()) {
+               Box(Modifier.fillMaxSize().blur(if (launching) 3.dp else 0.dp)) {
                 if (showSettings) {
                     SettingsScreen(
                         settings = settings,
@@ -185,10 +188,10 @@ class MainActivity : ComponentActivity() {
                             val now = System.currentTimeMillis()
                             games = games.map { if (it.id == game.id) it.copy(lastPlayedAt = now) else it }
                             repo.saveGames(games)
-                            startActivity(Intent(this@MainActivity, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
+                            launchPlay(Intent(this@MainActivity, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
                         },
                         onLaunchPrompt = {
-                            startActivity(Intent(this@MainActivity, PlayActivity::class.java))
+                            launchPlay(Intent(this@MainActivity, PlayActivity::class.java))
                         },
                         onAutoConfig = { game ->
                             val (configured, match) = db.applyAutoConfig(game, repo.hasMt32Roms())
@@ -255,13 +258,24 @@ class MainActivity : ComponentActivity() {
                     )
                 }
                 if (showSplash) SplashOverlay { showSplash = false }
+               }
+               if (launching) Box(Modifier.fillMaxSize().background(Color(0x33131316)))
               }
             }
         }
     }
 
+    private var launching by mutableStateOf(false)
+
+    /** Floute la bibliothèque, puis lance le jeu une fois le flou dessiné. */
+    private fun launchPlay(intent: Intent) {
+        launching = true
+        window.decorView.postDelayed({ startActivity(intent) }, 150)
+    }
+
     override fun onResume() {
         super.onResume()
+        launching = false
         storageGrantedState.value = hasAllFilesAccess()
     }
 

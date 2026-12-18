@@ -27,6 +27,7 @@ struct MainView: View {
 
     private var roundness: RoundnessLevel { store.settings.roundness }
     private var selectedGame: GameProfile? { store.selectedGame }
+    private var gameRunning: Bool { engine.runningGameID != nil || engine.isRunningPrompt }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,6 +35,9 @@ struct MainView: View {
             workspaceBody
                 .padding(.horizontal, 8)
                 .padding(.bottom, 8)
+                .blur(radius: gameRunning ? 3 : 0)
+                .overlay(Theme.bg.opacity(gameRunning ? 0.2 : 0).allowsHitTesting(false))
+                .animation(.easeOut(duration: 0.15), value: gameRunning)
         }
         .background(Theme.bg)
         .ignoresSafeArea(.container, edges: .top)
