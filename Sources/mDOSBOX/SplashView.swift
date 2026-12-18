@@ -1,3 +1,4 @@
+import AppKit
 import mDOSBOXCore
 import SwiftUI
 
@@ -22,6 +23,7 @@ struct SplashView: View {
     ]
     private static let logoWidth: CGFloat = 190
     private static let total = 4.6
+    private static var pixelScale: CGFloat { NSScreen.main?.backingScaleFactor ?? 2 }
 
     private static func easeOutBack(_ p: Double) -> Double {
         let c1 = 1.25, c3 = c1 + 1
@@ -54,12 +56,17 @@ struct SplashView: View {
                 let p = min(1, max(0, (t - (0.15 + 0.11 * l.delay)) / 0.5))
                 let eased = Self.easeOutBack(p)
                 if let img = Logos.image("mdosbox-logo-\(i)") {
+                    // Bords calés sur la grille de pixels : les couches qui se recouvrent
+                    // (jambe du « m » devant le « X ») restent alignées au pixel près.
+                    let k = Self.pixelScale
+                    let left = (l.x * scale * k).rounded() / k, right = ((l.x + l.w) * scale * k).rounded() / k
+                    let top = (l.y * scale * k).rounded() / k, bottom = ((l.y + l.h) * scale * k).rounded() / k
                     Image(nsImage: img)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: l.w * scale, height: l.h * scale)
+                        .frame(width: right - left, height: bottom - top)
                         .scaleEffect(0.88 + 0.12 * eased)
-                        .offset(x: l.x * scale, y: l.y * scale - 56 * (1 - eased))
+                        .offset(x: left, y: top - 56 * (1 - eased))
                         .opacity(min(1, p * 4))
                 }
             }
