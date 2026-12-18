@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
 
             FlatRoundTheme(settings.theme) {
               Box(Modifier.fillMaxSize()) {
-               Box(Modifier.fillMaxSize().blur(if (launching) 3.dp else 0.dp)) {
+               Box(Modifier.fillMaxSize().blur(if (showSplash) 3.dp else 0.dp)) {
                 if (showSettings) {
                     SettingsScreen(
                         settings = settings,
@@ -188,10 +188,10 @@ class MainActivity : ComponentActivity() {
                             val now = System.currentTimeMillis()
                             games = games.map { if (it.id == game.id) it.copy(lastPlayedAt = now) else it }
                             repo.saveGames(games)
-                            launchPlay(Intent(this@MainActivity, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
+                            startActivity(Intent(this@MainActivity, PlayActivity::class.java).putExtra(PlayActivity.EXTRA_GAME_ID, game.id))
                         },
                         onLaunchPrompt = {
-                            launchPlay(Intent(this@MainActivity, PlayActivity::class.java))
+                            startActivity(Intent(this@MainActivity, PlayActivity::class.java))
                         },
                         onAutoConfig = { game ->
                             val (configured, match) = db.applyAutoConfig(game, repo.hasMt32Roms())
@@ -257,25 +257,16 @@ class MainActivity : ComponentActivity() {
                         }
                     )
                 }
-                if (showSplash) SplashOverlay { showSplash = false }
+               if (showSplash) Box(Modifier.fillMaxSize().background(Color(0x33131316)))
                }
-               if (launching) Box(Modifier.fillMaxSize().background(Color(0x33131316)))
+               if (showSplash) SplashOverlay { showSplash = false }
               }
             }
         }
     }
 
-    private var launching by mutableStateOf(false)
-
-    /** Floute la bibliothèque, puis lance le jeu une fois le flou dessiné. */
-    private fun launchPlay(intent: Intent) {
-        launching = true
-        window.decorView.postDelayed({ startActivity(intent) }, 150)
-    }
-
     override fun onResume() {
         super.onResume()
-        launching = false
         storageGrantedState.value = hasAllFilesAccess()
     }
 
