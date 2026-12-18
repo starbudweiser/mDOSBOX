@@ -90,19 +90,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let hosting = NSHostingView(rootView: root)
 
+        let minSize = NSSize(width: 1040, height: 620)
+        var size = NSSize(width: 1200, height: 700)
+        if let saved = UserDefaults.standard.string(forKey: "mainWindowSize") {
+            let s = NSSizeFromString(saved)
+            if s.width >= minSize.width, s.height >= minSize.height, s.width < 10_000, s.height < 10_000 {
+                size = s
+            }
+        }
         let w = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 1200, height: 700),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
-        w.minSize = NSSize(width: 1040, height: 620)
+        w.minSize = minSize
         w.title = "mDOSBOX"
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isMovableByWindowBackground = true
         w.backgroundColor = Theme.bgNS
         w.contentView = hosting
+        w.setContentSize(size)
+        // Mémorise la taille (hors plein écran) à chaque redimensionnement.
+        NotificationCenter.default.addObserver(forName: NSWindow.didResizeNotification, object: w, queue: .main) { note in
+            guard let win = note.object as? NSWindow, !win.styleMask.contains(.fullScreen) else { return }
+            UserDefaults.standard.set(NSStringFromSize(win.contentRect(forFrameRect: win.frame).size), forKey: "mainWindowSize")
+        }
         return w
     }
 
