@@ -50,7 +50,7 @@ public final class LibraryStore: ObservableObject {
                 if g.midiSynth != .mt32 { return false }
             }
             if !q.isEmpty {
-                let hay = "\(g.title) \(g.genre) \(g.studio) \(g.executable)".lowercased()
+                let hay = "\(g.title) \(g.genre) \(genreLabel(g.genre)) \(g.studio) \(g.executable)".lowercased()
                 if !hay.contains(q) { return false }
             }
             return true
@@ -70,17 +70,30 @@ public final class LibraryStore: ObservableObject {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
 
-        if let data = try? Data(contentsOf: settingsURL),
-           let decoded = try? decoder.decode(AppSettings.self, from: data) {
-            settings = decoded
+        if let data = try? Data(contentsOf: settingsURL) {
+            if let decoded = try? decoder.decode(AppSettings.self, from: data) {
+                settings = decoded
+            } else {
+                Self.keepUnreadable(settingsURL)
+            }
         }
         Localization.shared.setLanguagePreference(settings.languageCode)
 
-        if let data = try? Data(contentsOf: libraryURL),
-           let decoded = try? decoder.decode([GameProfile].self, from: data) {
-            games = decoded
-            selectedGameID = games.first?.id
+        if let data = try? Data(contentsOf: libraryURL) {
+            if let decoded = try? decoder.decode([GameProfile].self, from: data) {
+                games = decoded
+                selectedGameID = games.first?.id
+            } else {
+                Self.keepUnreadable(libraryURL)
+            }
         }
+    }
+
+    /// Un fichier illisible est mis de côté avant que la prochaine écriture ne l'écrase.
+    private static func keepUnreadable(_ url: URL) {
+        let copy = url.appendingPathExtension("unreadable")
+        try? FileManager.default.removeItem(at: copy)
+        try? FileManager.default.copyItem(at: url, to: copy)
     }
 
     public func saveLibrary() {
@@ -111,6 +124,7 @@ public final class LibraryStore: ObservableObject {
 
     public func updateGame(_ game: GameProfile) {
         guard let idx = games.firstIndex(where: { $0.id == game.id }) else { return }
+        if games[idx].customConfOverride && !game.customConfOverride { backupConf(for: game.id) }
         games[idx] = game
         saveLibrary()
     }
@@ -124,10 +138,19 @@ public final class LibraryStore: ObservableObject {
         saveLibrary()
     }
 
+    /// Copie `<id>.conf.bak` d'un `.conf` modifié à la main, avant qu'il soit régénéré.
+    private func backupConf(for gameID: UUID) {
+        let conf = AppPaths.confFile(for: gameID)
+        let backup = conf.appendingPathExtension("bak")
+        guard FileManager.default.fileExists(atPath: conf.path) else { return }
+        try? FileManager.default.removeItem(at: backup)
+        try? FileManager.default.copyItem(at: conf, to: backup)
+    }
+
     public func duplicateGame(id: UUID) {
         guard var copy = games.first(where: { $0.id == id }) else { return }
         copy.id = UUID()
-        copy.title += " (copie)"
+        copy.title = L("library.copyName", copy.title)
         copy.createdAt = Date()
         copy.playtimeSeconds = 0
         copy.lastPlayedAt = nil
@@ -152,6 +175,7 @@ public final class LibraryStore: ObservableObject {
     public func applyAutoConfig(for gameID: UUID, hasMt32Roms: Bool) -> AutoConfigMatch? {
         guard let idx = games.firstIndex(where: { $0.id == gameID }) else { return nil }
         var game = games[idx]
+        if game.customConfOverride { backupConf(for: gameID) }
         let match = GameDatabase.shared.applyAutoConfig(to: &game, hasMt32Roms: hasMt32Roms)
         games[idx] = game
         saveLibrary()
@@ -260,6 +284,8 @@ public final class LibraryStore: ObservableObject {
             guard fm.fileExists(atPath: rootURL.path, isDirectory: &isDir), isDir.boolValue else { return [] }
 
             var found: [(URL, String)] = []
+            // Un jeu déjà connu en sous-dossier : la racine est un dossier de jeux, pas un jeu.
+            var hasKnownGame = false
             if let children = try? fm.contentsOfDirectory(
                 at: rootURL,
                 includingPropertiesForKeys: [.isDirectoryKey],
@@ -272,7 +298,7 @@ public final class LibraryStore: ObservableObject {
                     let name = dir.lastPathComponent
                     if name.hasPrefix("_") || name.hasPrefix(".") { continue }
                     let canonical = dir.standardizedFileURL.path
-                    if knownSnapshot.contains(canonical) { continue }
+                    if knownSnapshot.contains(canonical) { hasKnownGame = true; continue }
                     await onProgress(name)
                     let scanned = Self.scanExecutablesDetailed(in: dir.path)
                     if let mainExe = scanned.first(where: { $0.format.isDOSCompatible }) {
@@ -280,7 +306,7 @@ public final class LibraryStore: ObservableObject {
                     }
                 }
             }
-            if found.isEmpty {
+            if found.isEmpty && !hasKnownGame {
                 let canonical = rootURL.standardizedFileURL.path
                 if !knownSnapshot.contains(canonical) {
                     await onProgress(rootURL.lastPathComponent)

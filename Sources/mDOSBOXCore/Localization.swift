@@ -86,3 +86,13 @@ public func L(_ key: String, _ args: CVarArg...) -> String {
     guard !args.isEmpty else { return template }
     return String(format: template, locale: Locale(identifier: Localization.shared.currentLanguage), arguments: args)
 }
+
+/// Les genres sont enregistrés en français (base Config Auto) : traduction à l'affichage.
+public func genreLabel(_ genre: String) -> String {
+    let keys = [
+        "Aventure": "genre.adventure", "Combat": "genre.fighting", "Course": "genre.racing",
+        "Gestion": "genre.management", "Plateforme": "genre.platform", "Réflexion": "genre.puzzle",
+        "Simulation": "genre.simulation", "Stratégie": "genre.strategy", "Tactique": "genre.tactics",
+    ]
+    return keys[genre].map { L($0) } ?? genre
+}

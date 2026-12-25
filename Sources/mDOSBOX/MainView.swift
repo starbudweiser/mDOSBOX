@@ -391,7 +391,7 @@ struct MainView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .layoutPriority(1)
-                    Text("\(String(game.year)) · \(game.genre)")
+                    Text("\(String(game.year)) · \(genreLabel(game.genre))")
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textMuted)
                         .lineLimit(1)
@@ -450,7 +450,7 @@ struct MainView: View {
                             .font(.system(size: 18, weight: .bold))
                             .foregroundStyle(Theme.text)
                             .lineLimit(1)
-                        Text("\(game.genre) · \(String(game.year))")
+                        Text("\(genreLabel(game.genre)) · \(String(game.year))")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Theme.textMuted)
                             .padding(.horizontal, 9)
@@ -1059,7 +1059,7 @@ struct MainView: View {
                 }
             }
             refreshMediaCounts()
-            if shouldHide {
+            if shouldHide && !engine.isBusy {
                 NSApp.unhide(nil)
                 NSApp.activate(ignoringOtherApps: true)
             }

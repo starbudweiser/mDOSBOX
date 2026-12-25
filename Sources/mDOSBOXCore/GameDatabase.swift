@@ -202,7 +202,10 @@ public final class GameDatabase {
             return .engineFamily(name: name, preset: preset, usedMt32Fallback: mt32Fallback)
 
         case .genericBalanced:
+            // Jeu inconnu : le shader choisi (réglage par défaut ou fiche) est conservé.
+            let shader = game.shader
             HardwarePreset.auto.apply(to: &game)
+            game.shader = shader
             game.customConfOverride = false
             return .genericBalanced
         }

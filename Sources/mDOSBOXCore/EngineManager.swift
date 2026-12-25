@@ -391,10 +391,10 @@ public final class EngineManager: ObservableObject {
         isRunningPrompt = isPrompt
 
         if let gid = gameID {
-            let header = "\(Self.timestamp()) | Lancement : \(binaryURL.lastPathComponent) \(arguments.joined(separator: " "))"
+            let header = "\(Self.timestamp()) | \(L("log.launch")) : \(binaryURL.lastPathComponent) \(arguments.joined(separator: " "))"
             logsByGame[gid, default: []].append(header)
         } else {
-            promptLogs.append("\(Self.timestamp()) | Invite C:\\> lancée")
+            promptLogs.append("\(Self.timestamp()) | \(L("log.prompt"))")
         }
 
         pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
@@ -421,16 +421,20 @@ public final class EngineManager: ObservableObject {
             let status = proc.terminationStatus
             Task { @MainActor in
                 guard let self else { return }
+                // Processus remplacé ou arrêté à la demande : son état ne concerne plus l'actif.
+                let isCurrent = self.activeProcess === proc
                 if let gid = gameID {
-                    self.logsByGame[gid, default: []].append("\(Self.timestamp()) | Fin du processus (code \(status))")
-                    if status != 0 {
+                    self.logsByGame[gid, default: []].append("\(Self.timestamp()) | \(L("log.exit", Int(status)))")
+                    if status != 0 && isCurrent {
                         self.lastError = L("err.dosboxExit", Int(status))
                     }
                 }
-                self.activeProcess = nil
-                self.runningGameID = nil
-                self.isRunningPrompt = false
-                try? FileManager.default.removeItem(at: AppPaths.busyPidFile)
+                if isCurrent {
+                    self.activeProcess = nil
+                    self.runningGameID = nil
+                    self.isRunningPrompt = false
+                    try? FileManager.default.removeItem(at: AppPaths.busyPidFile)
+                }
                 onFinish?(elapsed)
             }
         }

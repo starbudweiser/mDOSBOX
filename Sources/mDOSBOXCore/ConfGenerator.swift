@@ -17,7 +17,7 @@ public enum ConfGenerator {
         profilesDir: URL = AppPaths.profilesDir
     ) -> String {
         var lines: [String] = []
-        lines.append("# Généré par mDOSBOX pour \(game.title)")
+        lines.append("# \(L("conf.generatedFor", game.title))")
         lines.append("")
 
         // [sdl]
@@ -65,9 +65,9 @@ public enum ConfGenerator {
             lines.append("integer_scaling   = auto")
             lines.append("viewport          = fit")
         case .stretch:
-            lines.append("aspect            = false")
+            lines.append("aspect            = stretch")
             lines.append("integer_scaling   = off")
-            lines.append("viewport          = stretch")
+            lines.append("viewport          = fit")
         }
         lines.append("")
 
@@ -257,7 +257,7 @@ public enum ConfGenerator {
         soundfontURL: URL?
     ) -> String {
         var lines: [String] = [
-            "# Invite C:\\> générée par mDOSBOX",
+            "# \(L("conf.generatedPrompt"))",
             "",
             "[sdl]",
             "output            = opengl",

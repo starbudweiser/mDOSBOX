@@ -469,4 +469,111 @@ final class mDOSBOXCoreTests: XCTestCase {
         XCTAssertEqual(store.removeMissingGames(under: root), 1)
         XCTAssertEqual(store.games.map(\.title), ["KEPT", "OUTSIDE"])
     }
+
+    // MARK: - Non-régressions
+
+    private func tempDir(_ tag: String) throws -> URL {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mdosbox-\(tag)-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        return tmp
+    }
+
+    @MainActor
+    func testRescanDoesNotAddTheDOSFolderItselfAsAGame() async throws {
+        let tmp = try tempDir("rescan")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let dos = tmp.appendingPathComponent("DOS")
+        let game = dos.appendingPathComponent("FREEGAME")
+        try FileManager.default.createDirectory(at: game, withIntermediateDirectories: true)
+        try Data([0xC3]).write(to: game.appendingPathComponent("PLAY.COM"))
+        let store = LibraryStore(libraryURL: tmp.appendingPathComponent("library.json"),
+                                 settingsURL: tmp.appendingPathComponent("settings.json"))
+        let first = await store.scanAndAutoConfigureFolderAsync(at: dos, hasMt32Roms: false) { _ in }
+        let second = await store.scanAndAutoConfigureFolderAsync(at: dos, hasMt32Roms: false) { _ in }
+        XCTAssertEqual(first, 1)
+        XCTAssertEqual(second, 0)
+        XCTAssertEqual(store.games.count, 1)
+    }
+
+    @MainActor
+    func testStretchAspectUsesValidDOSBoxValues() {
+        let game = GameProfile(title: "X", folderPath: "/tmp/x", aspect: .stretch)
+        let text = ConfGenerator.generate(for: game, capturesDir: URL(fileURLWithPath: "/tmp/c"),
+                                          mt32RomsDir: URL(fileURLWithPath: "/tmp/r"), soundfontURL: nil)
+        XCTAssertTrue(text.contains("aspect            = stretch"))
+        XCTAssertFalse(text.contains("viewport          = stretch"))
+    }
+
+    func testUnknownGameKeepsTheDefaultShader() throws {
+        let tmp = try tempDir("shader")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        try Data([0xC3]).write(to: tmp.appendingPathComponent("PLAY.COM"))
+        var game = GameProfile(title: "zzz", folderPath: tmp.path, executable: "PLAY.COM", shader: .sharp)
+        let match = GameDatabase.shared.applyAutoConfig(to: &game, hasMt32Roms: false)
+        XCTAssertEqual(match, .genericBalanced)
+        XCTAssertEqual(game.shader, .sharp)
+    }
+
+    @MainActor
+    func testUnreadableLibraryIsKeptBeforeBeingOverwritten() throws {
+        let tmp = try tempDir("broken")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let lib = tmp.appendingPathComponent("library.json")
+        try Data("{ broken".utf8).write(to: lib)
+        let store = LibraryStore(libraryURL: lib, settingsURL: tmp.appendingPathComponent("settings.json"))
+        store.addGame(GameProfile(title: "New", folderPath: tmp.path))
+        let kept = tmp.appendingPathComponent("library.json.unreadable")
+        XCTAssertEqual(try? String(contentsOf: kept, encoding: .utf8), "{ broken")
+    }
+
+    @MainActor
+    func testRegeneratingAHandEditedConfKeepsABackup() throws {
+        let tmp = try tempDir("conf")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let store = LibraryStore(libraryURL: tmp.appendingPathComponent("library.json"),
+                                 settingsURL: tmp.appendingPathComponent("settings.json"))
+        var game = GameProfile(title: "Edited", folderPath: tmp.path)
+        game.customConfOverride = true
+        store.addGame(game)
+        try AppPaths.ensureDirectories()
+        let conf = AppPaths.confFile(for: game.id)
+        let backup = conf.appendingPathExtension("bak")
+        defer {
+            try? FileManager.default.removeItem(at: conf)
+            try? FileManager.default.removeItem(at: backup)
+        }
+        try "# by hand".write(to: conf, atomically: true, encoding: .utf8)
+        game.customConfOverride = false
+        store.updateGame(game)
+        XCTAssertEqual(try? String(contentsOf: backup, encoding: .utf8), "# by hand")
+    }
+
+    @MainActor
+    func testRelaunchingKeepsTheNewProcessTracked() async throws {
+        let tmp = try tempDir("relaunch")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let fake = tmp.appendingPathComponent("dosbox")
+        try "#!/bin/sh\nexec sleep 20\n".write(to: fake, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: fake.path)
+        var settings = AppSettings()
+        settings.engineSource = .external
+        settings.externalBinaryPath = fake.path
+        let engine = EngineManager()
+        let a = GameProfile(title: "A", folderPath: tmp.path)
+        let b = GameProfile(title: "B", folderPath: tmp.path)
+        engine.launch(game: a, settings: settings)
+        engine.launch(game: b, settings: settings)
+        try await Task.sleep(nanoseconds: 2_500_000_000)
+        XCTAssertEqual(engine.runningGameID, b.id)
+        XCTAssertTrue(engine.isBusy)
+        engine.stopActiveProcess()
+    }
+
+    func testGenresAndCopySuffixFollowTheLanguage() {
+        Localization.shared.setLanguagePreference("en")
+        XCTAssertEqual(genreLabel("Aventure"), "Adventure")
+        XCTAssertEqual(genreLabel("Point & click"), "Point & click")
+        XCTAssertEqual(L("library.copyName", "Keen"), "Keen (copy)")
+        Localization.shared.setLanguagePreference("system")
+    }
 }

@@ -60,7 +60,7 @@ public enum AudioLibraryManager {
         SoundfontPack(
             id: "fluidr3_gm",
             fileName: "FluidR3_GM.sf2",
-            title: "FluidR3 GM (Symphonique)",
+            title: "FluidR3 GM",
             sizeMB: 141,
             descKey: "settings.audio.pack.fluidr3",
             downloadURL: URL(string: "https://raw.githubusercontent.com/urish/cinto/master/media/FluidR3%20GM.sf2")!

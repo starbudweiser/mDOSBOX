@@ -20,6 +20,7 @@ struct AddGameSheet: View {
     @State private var preset: HardwarePreset = .auto
     @State private var cdImagePath: String = ""
     @State private var color: PastelColor = .cyan
+    @State private var presetChosen = false
     @State private var autoConfigNote: String?
     @State private var pendingProfile: GameProfile?
     @State private var errorMessage: String?
@@ -136,7 +137,7 @@ struct AddGameSheet: View {
 
                 GridRow {
                     formField(L("add.preset")) {
-                        Picker("", selection: $preset) {
+                        Picker("", selection: Binding(get: { preset }, set: { preset = $0; presetChosen = true })) {
                             ForEach(HardwarePreset.allCases) { p in
                                 Text(L(p.localizationKey)).tag(p)
                             }
@@ -147,7 +148,7 @@ struct AddGameSheet: View {
                     }
                     HStack(spacing: 8) {
                         formField(L("add.genre")) {
-                            TextField("FPS", text: $genre)
+                            TextField("FPS", text: Binding(get: { genreLabel(genre) }, set: { genre = $0 }))
                                 .textFieldStyle(.plain)
                                 .font(.system(size: 12.5))
                                 .foregroundStyle(Theme.text)
@@ -284,6 +285,7 @@ struct AddGameSheet: View {
 
     private func handleSelectedURL(_ url: URL) {
         errorMessage = nil
+        pendingProfile = nil
         var resolvedFolder = url
         if url.pathExtension.lowercased() == "zip" {
             do {
@@ -342,8 +344,11 @@ struct AddGameSheet: View {
             color: color,
             folderPath: folderPath,
             cdImagePath: cdImagePath.isEmpty ? nil : cdImagePath,
-            executable: selectedExecutable
+            executable: selectedExecutable,
+            shader: store.settings.defaultShader,
+            fullscreen: store.settings.defaultFullscreen
         )
+        presetChosen = false
         let match = GameDatabase.shared.applyAutoConfig(to: &draft, hasMt32Roms: engine.hasMt32Roms)
         pendingProfile = draft
 
@@ -386,7 +391,10 @@ struct AddGameSheet: View {
         game.folderPath = folderPath
         game.cdImagePath = cdImagePath.isEmpty ? nil : cdImagePath
         game.executable = selectedExecutable
-        if pendingProfile == nil {
+        // Un préréglage choisi à la main l'emporte sur Config Auto.
+        if presetChosen {
+            preset.apply(to: &game)
+        } else if pendingProfile == nil {
             preset.apply(to: &game)
             game.shader = store.settings.defaultShader
             game.fullscreen = store.settings.defaultFullscreen
