@@ -385,12 +385,13 @@ struct MediaSavesView: View {
 
     private func formatDate(_ d: Date) -> String {
         let df = DateFormatter()
+        df.locale = Locale(identifier: Localization.shared.currentLanguage)
         df.dateStyle = .short
         df.timeStyle = .short
         return df.string(from: d)
     }
 
     private func formatBytes(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        bytes.formatted(.byteCount(style: .file).locale(Locale(identifier: Localization.shared.currentLanguage)))
     }
 }
