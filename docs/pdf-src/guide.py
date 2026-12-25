@@ -33,8 +33,8 @@ d.opener("2", ("Ajouter des jeux", "Adding games"), ("Un par un ou tout un dossi
 
 d.add(title(B, ("Un jeu à la fois", "One game at a time")) +
       shot("add", ("La fiche d'ajout après le choix d'un dossier.", "The add sheet after choosing a folder."), width="88mm") +
-      bullets([("Cliquez sur <b>Ajouter un jeu</b> (⌘N), puis choisissez un dossier ou une archive .ZIP. L'archive est extraite dans le dossier DOS par défaut et reste intacte.",
-                "Click <b>Add Game</b> (⌘N), then choose a folder or a .ZIP archive. The archive is extracted into the default DOS folder and left untouched."),
+      bullets([("Cliquez sur <b>Ajouter un jeu</b> (⌘N), puis choisissez un dossier ou une archive .ZIP. L'archive est extraite dans le dossier DOS par défaut quand vous validez l'ajout, et reste intacte.",
+                "Click <b>Add Game</b> (⌘N), then choose a folder or a .ZIP archive. The archive is extracted into the default DOS folder when you confirm, and left untouched."),
                ("Vérifiez le nom et l'exécutable. Ajoutez une image .ISO ou .CUE si le jeu a un CD.",
                 "Check the name and the executable. Add an .ISO or .CUE image if the game has a CD."),
                ("Un préréglage matériel choisi dans la liste remplace les réglages de Config Auto.",
@@ -44,8 +44,8 @@ d.add(title(B, ("Un jeu à la fois", "One game at a time")) +
 d.add(title(B, ("Scanner un dossier", "Scanning a folder")) +
       text("<b>Scanner un dossier</b> ajoute chaque sous-dossier qui contient un programme DOS et le règle avec Config Auto. Les sous-dossiers dont le nom commence par _ ou un point sont ignorés. Les jeux déjà présents ne sont pas ajoutés deux fois.",
            "<b>Scan Folder</b> adds every subfolder that contains a DOS program and sets it up with Auto Config. Subfolders whose names start with _ or a dot are ignored. Games already listed are not added twice.", tags=True) +
-      text("Si un jeu de ce dossier a été supprimé ou renommé sur le disque, le scan le retire de la bibliothèque.",
-           "If a game in that folder has been deleted or renamed on disk, the scan removes it from the library.") +
+      text("Si le dossier choisi est lui-même un jeu, il est ajouté seul. Si un jeu de ce dossier a été supprimé ou renommé sur le disque, le scan le retire de la bibliothèque.",
+           "If the chosen folder is itself a game, it is added on its own. If a game in that folder has been deleted or renamed on disk, the scan removes it from the library.") +
       h3(("Config Auto", "Auto Config")) +
       text("Config Auto reconnaît un jeu à ses fichiers, à ses exécutables et au nom du dossier. S'il est absent de la base, l'appli cherche un moteur connu (Doom, Build, SCUMM, Sierra SCI, DOS/4GW), sinon applique des réglages équilibrés. Si un jeu demande le MT-32 et que les ROMs manquent, FluidSynth prend le relais.",
            "Auto Config recognizes a game from its files, its executables and the folder name. If it is not in the database, the app looks for a known engine (Doom, Build, SCUMM, Sierra SCI, DOS/4GW), otherwise it applies balanced settings. If a game wants the MT-32 and the ROMs are missing, FluidSynth takes over.") +

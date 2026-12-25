@@ -27,7 +27,7 @@ mDOSBOX range, règle et lance vos jeux DOS avec DOSBox Staging, livré dans l'a
 
 ![Ajouter un jeu](img/add-fr.png)
 
-- Choisissez un dossier ou une archive .ZIP. L'archive est extraite dans le dossier DOS par défaut et reste intacte.
+- Choisissez un dossier ou une archive .ZIP. L'archive est extraite dans le dossier DOS par défaut quand vous validez l'ajout, et reste intacte.
 - Vérifiez le nom, l'exécutable (.EXE, .COM, .BAT), le genre, l'année et la couleur.
 - Ajoutez une image .ISO ou .CUE si le jeu a un CD.
 - Un préréglage matériel choisi dans la liste remplace les réglages de Config Auto.
@@ -35,7 +35,7 @@ mDOSBOX range, règle et lance vos jeux DOS avec DOSBox Staging, livré dans l'a
 
 ### Un dossier entier
 
-**Scanner un dossier** ajoute chaque sous-dossier contenant un programme DOS. Les noms commençant par `_` ou un point sont ignorés, et les jeux déjà présents ne sont pas ajoutés deux fois. Un jeu de ce dossier supprimé ou renommé sur le disque est retiré de la bibliothèque.
+**Scanner un dossier** ajoute chaque sous-dossier contenant un programme DOS. Les noms commençant par `_` ou un point sont ignorés, et les jeux déjà présents ne sont pas ajoutés deux fois. Si le dossier choisi est lui-même un jeu, il est ajouté seul. Un jeu de ce dossier supprimé ou renommé sur le disque est retiré de la bibliothèque.
 
 ### Config Auto
 

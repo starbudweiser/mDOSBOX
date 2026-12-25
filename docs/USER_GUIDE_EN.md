@@ -27,7 +27,7 @@ mDOSBOX organizes, sets up and launches your DOS games with DOSBox Staging, whic
 
 ![Add a game](img/add-en.png)
 
-- Choose a folder or a .ZIP archive. The archive is extracted into the default DOS folder and left untouched.
+- Choose a folder or a .ZIP archive. The archive is extracted into the default DOS folder when you confirm, and left untouched.
 - Check the name, executable (.EXE, .COM, .BAT), genre, year and color.
 - Add an .ISO or .CUE image if the game has a CD.
 - A hardware preset picked from the list replaces the Auto Config settings.
@@ -35,7 +35,7 @@ mDOSBOX organizes, sets up and launches your DOS games with DOSBox Staging, whic
 
 ### A whole folder
 
-**Scan Folder** adds every subfolder that contains a DOS program. Names starting with `_` or a dot are ignored, and games already listed are not added twice. A game in that folder that was deleted or renamed on disk is removed from the library.
+**Scan Folder** adds every subfolder that contains a DOS program. Names starting with `_` or a dot are ignored, and games already listed are not added twice. If the chosen folder is itself a game, it is added on its own. A game in that folder that was deleted or renamed on disk is removed from the library.
 
 ### Auto Config
 
