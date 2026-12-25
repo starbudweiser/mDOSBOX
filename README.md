@@ -16,7 +16,7 @@ macOS interface to organize, configure and launch DOS games with DOSBox Staging.
 - Bouton **Config Auto** relié à une base embarquée de profils DOSBox Staging : identifie le jeu à partir de ses fichiers et exécutables, détecte les moteurs courants (Doom, Build, SCUMM, Sierra SCI, DOS/4GW) et applique les réglages vidéo, audio, CPU et mémoire adaptés (avec repli sur FluidSynth si les ROMs Roland MT-32 sont absentes).
 - Moteur DOSBox Staging (Apple Silicon / Universal) embarqué dans le paquet, avec possibilité de sélectionner un binaire externe dans les réglages.
 - Réglages matériels par jeu : shaders CRT adaptatifs OpenGL, Sound Blaster 16 / Pro 2 / AdLib / GUS, Roland MT-32 / FluidSynth `.SF2`, cœur CPU et cycles, montage `C:\` et image CD `D:\` (`.ISO` / `.CUE`).
-- Éditeur `.conf` isolé par jeu avec navigation par sections et journal DOSBox Staging en direct.
+- Éditeur `.conf` isolé par jeu avec liste des sections et journal DOSBox Staging en direct.
 - Galerie des captures d'écran et vidéos (`⌘F5` / `⌘F7`) et instantanés `.ZIP` des sauvegardes.
 - Interface disponible en français, anglais, espagnol et italien, en thèmes sombre et clair sable.
 

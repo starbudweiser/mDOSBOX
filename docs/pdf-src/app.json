@@ -1,0 +1,15 @@
+{
+  "nom": "mDOSBOX",
+  "lettre": 0,
+  "accent": "#c25e1a",
+  "version": "1.1.6",
+  "date": ["26 décembre 2026", "December 26, 2026"],
+  "collection": "DESKTOP MAC TOOLKIT",
+  "auteurs": "Starbudweiser & Antigravity (Google DeepMind)",
+  "licence": "MIT",
+  "depot": "github.com/starbudweiser/mDOSBOX",
+  "icone": "../../assets/AppIcon-1024.png",
+  "img": "../img",
+  "sortie": "..",
+  "documents": ["presentation", "guide"]
+}
