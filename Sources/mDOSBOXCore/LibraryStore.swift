@@ -182,6 +182,23 @@ public final class LibraryStore: ObservableObject {
         return match
     }
 
+    /// Vrai si le dossier est lui-même un jeu : un programme DOS à la racine, entouré de fichiers de données.
+    /// Un dossier de collection ne contient, lui, presque que des sous-dossiers.
+    nonisolated static func isSingleGameFolder(_ url: URL) -> Bool {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles]) else { return false }
+        let files = items.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true }
+        let programs: Set<String> = ["exe", "com", "bat"]
+        let notData: Set<String> = programs.union(["txt", "nfo", "diz", "md", "pdf", "doc", "zip", "rar", "7z", "iso", "cue", "bin", "img", "jpg", "jpeg", "png"])
+        let helpers: Set<String> = ["setup", "install", "config", "uninst", "uninstall", "readme", "lisezmoi"]
+        let hasMain = files.contains { file in
+            programs.contains(file.pathExtension.lowercased())
+                && !helpers.contains(file.deletingPathExtension().lastPathComponent.lowercased())
+                && DOSExecutableInspector.inspect(fileURL: file).isDOSCompatible
+        }
+        return hasMain && files.filter { !notData.contains($0.pathExtension.lowercased()) }.count >= 3
+    }
+
     /// Scanne un dossier sélectionné (sous-dossiers ou jeu direct), ajoute tous les jeux MS-DOS
     /// compatibles détectés (en ignorant les binaires Windows PE/NE et les doublons) et applique Config Auto.
     @discardableResult
@@ -192,8 +209,10 @@ public final class LibraryStore: ObservableObject {
 
         var knownPaths = Set(games.map { AppPaths.expandTilde($0.folderPath) })
         var candidateFolders: [URL] = []
+        let rootIsGame = rootURL.standardizedFileURL.path != URL(fileURLWithPath: AppPaths.expandTilde(settings.defaultDOSFolder)).standardizedFileURL.path
+            && Self.isSingleGameFolder(rootURL)
 
-        if let children = try? fm.contentsOfDirectory(
+        if !rootIsGame, let children = try? fm.contentsOfDirectory(
             at: rootURL,
             includingPropertiesForKeys: [.isDirectoryKey],
             options: [.skipsHiddenFiles]
@@ -277,6 +296,10 @@ public final class LibraryStore: ObservableObject {
         let knownSnapshot = Set(games.map { AppPaths.expandTilde($0.folderPath) })
         let defaultShader = settings.defaultShader
         let defaultFullscreen = settings.defaultFullscreen
+        let dosRoot = URL(fileURLWithPath: AppPaths.expandTilde(settings.defaultDOSFolder)).standardizedFileURL.path
+        // Un dossier qui contient déjà des jeux connus reste une collection.
+        let rootPrefix = rootURL.standardizedFileURL.path + "/"
+        let holdsKnownGames = knownSnapshot.contains { $0.hasPrefix(rootPrefix) }
 
         let candidates: [(folder: URL, mainExe: String)] = await Task.detached(priority: .userInitiated) {
             let fm = FileManager.default
@@ -286,7 +309,9 @@ public final class LibraryStore: ObservableObject {
             var found: [(URL, String)] = []
             // Un jeu déjà connu en sous-dossier : la racine est un dossier de jeux, pas un jeu.
             var hasKnownGame = false
-            if let children = try? fm.contentsOfDirectory(
+            let rootIsGame = !holdsKnownGames && rootURL.standardizedFileURL.path != dosRoot
+                && Self.isSingleGameFolder(rootURL)
+            if !rootIsGame, let children = try? fm.contentsOfDirectory(
                 at: rootURL,
                 includingPropertiesForKeys: [.isDirectoryKey],
                 options: [.skipsHiddenFiles]
@@ -430,6 +455,24 @@ public final class LibraryStore: ObservableObject {
             return dosOnly.map(\.relativePath)
         }
         return detailed.map(\.relativePath)
+    }
+
+    /// Déplace une archive extraite à part (`staging`) vers le dossier DOS et retourne le nouveau dossier du jeu.
+    public static func installExtracted(_ folder: URL, from staging: URL, into destinationRoot: URL) throws -> URL {
+        let fm = FileManager.default
+        let stagingParts = staging.resolvingSymlinksInPath().pathComponents
+        let parts = folder.resolvingSymlinksInPath().pathComponents
+        guard parts.count > stagingParts.count, Array(parts.prefix(stagingParts.count)) == stagingParts else { return folder }
+        let top = parts[stagingParts.count]
+        try fm.createDirectory(at: destinationRoot, withIntermediateDirectories: true)
+        var target = destinationRoot.appendingPathComponent(top, isDirectory: true)
+        var suffix = 2
+        while fm.fileExists(atPath: target.path) {
+            target = destinationRoot.appendingPathComponent("\(top)-\(suffix)", isDirectory: true)
+            suffix += 1
+        }
+        try fm.moveItem(at: staging.appendingPathComponent(top, isDirectory: true), to: target)
+        return parts.dropFirst(stagingParts.count + 1).reduce(target) { $0.appendingPathComponent($1, isDirectory: true) }
     }
 
     /// Extrait une archive .ZIP dans `<defaultDOSFolder>/<nomArchive>/` sans modifier l'archive d'origine.

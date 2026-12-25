@@ -21,6 +21,9 @@ struct AddGameSheet: View {
     @State private var cdImagePath: String = ""
     @State private var color: PastelColor = .cyan
     @State private var presetChosen = false
+    /// Archive .ZIP extraite à part tant que l'ajout n'est pas validé.
+    @State private var stagedArchive: URL?
+    @State private var stagingDir: URL?
     @State private var autoConfigNote: String?
     @State private var pendingProfile: GameProfile?
     @State private var errorMessage: String?
@@ -51,7 +54,7 @@ struct AddGameSheet: View {
                     )
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(folderPath.isEmpty ? L("add.dropEmpty") : AppPaths.displayPath(folderPath))
+                    Text(folderPath.isEmpty ? L("add.dropEmpty") : AppPaths.displayPath(stagedArchive?.path ?? folderPath))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
@@ -229,6 +232,7 @@ struct AddGameSheet: View {
         .padding(.top, 24)
         .padding(.bottom, 20)
         .frame(width: 720)
+        .onDisappear { discardStaging() }
         .onAppear {
             if let initial = initialFolderURL {
                 handleSelectedURL(initial)
@@ -287,10 +291,13 @@ struct AddGameSheet: View {
         errorMessage = nil
         pendingProfile = nil
         var resolvedFolder = url
+        discardStaging()
         if url.pathExtension.lowercased() == "zip" {
             do {
-                let destRoot = URL(fileURLWithPath: AppPaths.expandTilde(store.settings.defaultDOSFolder), isDirectory: true)
-                resolvedFolder = try LibraryStore.extractZipArchive(url, into: destRoot)
+                let staging = FileManager.default.temporaryDirectory.appendingPathComponent("mDOSBOX-add-\(UUID().uuidString)", isDirectory: true)
+                stagingDir = staging
+                resolvedFolder = try LibraryStore.extractZipArchive(url, into: staging)
+                stagedArchive = url
             } catch {
                 errorMessage = error.localizedDescription
                 return
@@ -381,6 +388,12 @@ struct AddGameSheet: View {
         }
     }
 
+    private func discardStaging() {
+        if let staging = stagingDir { try? FileManager.default.removeItem(at: staging) }
+        stagingDir = nil
+        stagedArchive = nil
+    }
+
     private func submit() {
         var game = pendingProfile ?? GameProfile(title: title, folderPath: folderPath)
         game.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -398,6 +411,22 @@ struct AddGameSheet: View {
             preset.apply(to: &game)
             game.shader = store.settings.defaultShader
             game.fullscreen = store.settings.defaultFullscreen
+        }
+        if stagedArchive != nil, let staging = stagingDir {
+            do {
+                let destRoot = URL(fileURLWithPath: AppPaths.expandTilde(store.settings.defaultDOSFolder), isDirectory: true)
+                let installed = try LibraryStore.installExtracted(URL(fileURLWithPath: folderPath, isDirectory: true), from: staging, into: destRoot)
+                // Une image CD contenue dans l'archive suit le dossier.
+                if let cd = game.cdImagePath {
+                    let prefix = URL(fileURLWithPath: folderPath).resolvingSymlinksInPath().path + "/"
+                    let full = URL(fileURLWithPath: cd).resolvingSymlinksInPath().path
+                    if full.hasPrefix(prefix) { game.cdImagePath = installed.appendingPathComponent(String(full.dropFirst(prefix.count))).path }
+                }
+                game.folderPath = installed.path
+            } catch {
+                errorMessage = error.localizedDescription
+                return
+            }
         }
         store.addGame(game)
         _ = engine.syncConfFile(for: game, settings: store.settings)

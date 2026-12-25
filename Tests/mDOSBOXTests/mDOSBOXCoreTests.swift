@@ -576,4 +576,50 @@ final class mDOSBOXCoreTests: XCTestCase {
         XCTAssertEqual(L("library.copyName", "Keen"), "Keen (copy)")
         Localization.shared.setLanguagePreference("system")
     }
+
+    @MainActor
+    func testSingleGameWithSubfolderProgramsIsScannedAsOneGame() async throws {
+        let tmp = try tempDir("single")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let game = tmp.appendingPathComponent("FREEGAME")
+        try FileManager.default.createDirectory(at: game.appendingPathComponent("UTILS"), withIntermediateDirectories: true)
+        for f in ["PLAY.COM", "UTILS/TOOL.COM", "LEVEL1.DAT", "LEVEL2.DAT", "SOUND.DAT"] {
+            try Data([0xC3]).write(to: game.appendingPathComponent(f))
+        }
+        let store = LibraryStore(libraryURL: tmp.appendingPathComponent("library.json"),
+                                 settingsURL: tmp.appendingPathComponent("settings.json"))
+        _ = await store.scanAndAutoConfigureFolderAsync(at: game, hasMt32Roms: false) { _ in }
+        _ = await store.scanAndAutoConfigureFolderAsync(at: game, hasMt32Roms: false) { _ in }
+        XCTAssertEqual(store.games.map(\.folderPath), [game.standardizedFileURL.path])
+    }
+
+    @MainActor
+    func testCollectionWithALooseProgramStillListsItsSubfolders() async throws {
+        let tmp = try tempDir("collection")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        for dir in ["ONE", "TWO"] {
+            try FileManager.default.createDirectory(at: tmp.appendingPathComponent(dir), withIntermediateDirectories: true)
+            try Data([0xC3]).write(to: tmp.appendingPathComponent("\(dir)/PLAY.COM"))
+        }
+        try Data([0xC3]).write(to: tmp.appendingPathComponent("LOOSE.COM"))
+        let store = LibraryStore(libraryURL: tmp.appendingPathComponent("lib/library.json"),
+                                 settingsURL: tmp.appendingPathComponent("lib/settings.json"))
+        let added = await store.scanAndAutoConfigureFolderAsync(at: tmp, hasMt32Roms: false) { _ in }
+        XCTAssertEqual(added, 2)
+    }
+
+    @MainActor
+    func testStagedArchiveMovesToTheDOSFolderOnlyOnInstall() throws {
+        let tmp = try tempDir("staging")
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let staging = tmp.appendingPathComponent("staging")
+        let dos = tmp.appendingPathComponent("DOS")
+        let inner = staging.appendingPathComponent("game/GAME")
+        try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dos.appendingPathComponent("game"), withIntermediateDirectories: true)
+        try Data([0xC3]).write(to: inner.appendingPathComponent("PLAY.COM"))
+        let installed = try LibraryStore.installExtracted(inner, from: staging, into: dos)
+        XCTAssertEqual(installed.path, dos.appendingPathComponent("game-2/GAME").path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: installed.appendingPathComponent("PLAY.COM").path))
+    }
 }

@@ -12,6 +12,7 @@ struct MediaSavesView: View {
     @State private var snapshots: [SaveSnapshot] = []
     @State private var snapshotToRestore: SaveSnapshot?
     @State private var errorMessage: String?
+    @State private var snapshotRunning = false
 
     @State private var ocrText: String?
     @State private var ocrRunning = false
@@ -126,6 +127,7 @@ struct MediaSavesView: View {
                             Button(L("media.snapshot")) {
                                 createSnapshot()
                             }
+                            .disabled(snapshotRunning)
                             .buttonStyle(FlatButtonStyle(.primary, height: 28, radius: roundness.buttonRadius, horizontalPadding: 12))
                         }
 
@@ -375,11 +377,19 @@ struct MediaSavesView: View {
 
     private func createSnapshot() {
         errorMessage = nil
-        do {
-            _ = try MediaAndSavesManager.createSnapshot(for: game)
-            refresh()
-        } catch {
-            errorMessage = error.localizedDescription
+        snapshotRunning = true
+        let target = game
+        // Hors du fil d'interface : l'archive d'un gros jeu prend du temps.
+        Task {
+            do {
+                _ = try await Task.detached(priority: .userInitiated) {
+                    try MediaAndSavesManager.createSnapshot(for: target)
+                }.value
+                snapshots = MediaAndSavesManager.listSnapshots(for: game.id)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            snapshotRunning = false
         }
     }
 

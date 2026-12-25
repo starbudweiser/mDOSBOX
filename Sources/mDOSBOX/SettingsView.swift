@@ -445,7 +445,7 @@ struct SettingsView: View {
 
     private var updateStatusSubtitle: String {
         switch updater.state {
-        case .idle: return L("upd.upToDate")
+        case .idle: return ""
         case .checking: return L("upd.checking")
         case .upToDate: return L("upd.upToDate")
         case .available(let v): return L("upd.available", v)
