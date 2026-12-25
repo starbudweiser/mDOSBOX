@@ -24,6 +24,7 @@ struct MainView: View {
     @State private var scanStatusText: String?
     @State private var mediaCounts: (images: Int, videos: Int) = (0, 0)
     @State private var showSplash: Bool = true
+    @FocusState private var searchFocused: Bool
 
     private var roundness: RoundnessLevel { store.settings.roundness }
     private var selectedGame: GameProfile? { store.selectedGame }
@@ -235,6 +236,8 @@ struct MainView: View {
                         .strokeBorder(Theme.border, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
                 )
             } else {
+                // Filtre calculé une seule fois par rendu.
+                let shown = store.filteredGames
                 // Champ de recherche en pilule
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
@@ -244,10 +247,27 @@ struct MainView: View {
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                         .foregroundStyle(Theme.text)
+                        .focused($searchFocused)
+                    if !store.searchQuery.isEmpty {
+                        Button { store.searchQuery = "" } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.textMuted)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("a11y.clear"))
+                    }
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 32)
                 .background(Capsule().fill(Theme.field))
+                .background {
+                    // ⌘F place le curseur dans la recherche.
+                    Button("") { searchFocused = true }
+                        .keyboardShortcut("f", modifiers: .command)
+                        .opacity(0)
+                        .accessibilityHidden(true)
+                }
 
                 // Grille symétrique 2x2 pour les filtres (aucune ligne orpheline)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible(), spacing: 6)], spacing: 6) {
@@ -263,7 +283,7 @@ struct MainView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .tracking(0.5)
                     Spacer()
-                    let c = store.filteredGames.count
+                    let c = shown.count
                     Text(c == 1 ? L("side.count.one", c) : L("side.count.other", c))
                         .font(.system(size: 11, weight: .semibold).monospacedDigit())
                 }
@@ -274,7 +294,7 @@ struct MainView: View {
                 // Liste des jeux (titre sur 1 seule ligne, sélection sans contour coloré)
                 ScrollView {
                     LazyVStack(spacing: 3) {
-                        ForEach(store.filteredGames) { game in
+                        ForEach(shown) { game in
                             gameRow(game)
                         }
                     }
@@ -537,6 +557,14 @@ struct MainView: View {
             // Retour discret d'erreur ou de Config Auto
             if isScanning {
                 HStack(spacing: 8) {
+                    if let logo = Logos.image("mdosbox-logo") {
+                        Image(nsImage: logo)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(height: 34)
+                            .accessibilityHidden(true)
+                    }
                     ProgressView()
                         .controlSize(.small)
                     Text(scanStatusText ?? L("scan.progress"))

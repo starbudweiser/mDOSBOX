@@ -275,6 +275,8 @@
   "upd.err.none": "No published release found.",
   "upd.err.download": "Failed to download the update.",
   "upd.err.signature": "Developer ID signature is not valid.",
+  "upd.err.location": "Move mDOSBOX to the Applications folder to enable automatic updates.",
+  "a11y.clear": "Clear search",
   "upd.err.version": "Received version is not compatible.",
 
   "about.menu": "About mDOSBOX",

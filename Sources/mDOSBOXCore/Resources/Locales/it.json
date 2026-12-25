@@ -275,6 +275,8 @@
   "upd.err.none": "Nessuna versione pubblicata trovata.",
   "upd.err.download": "Download dell'aggiornamento non riuscito.",
   "upd.err.signature": "La firma Developer ID non è valida.",
+  "upd.err.location": "Sposta mDOSBOX nella cartella Applicazioni per l'aggiornamento automatico.",
+  "a11y.clear": "Cancella la ricerca",
   "upd.err.version": "La versione ricevuta non è compatibile.",
 
   "about.menu": "Informazioni su mDOSBOX",

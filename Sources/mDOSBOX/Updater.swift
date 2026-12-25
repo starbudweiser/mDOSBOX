@@ -35,7 +35,11 @@ final class Updater: ObservableObject {
     func tick(busy: Bool, autoUpdate: Bool) {
         guard !AppPaths.isDev else { return }
         let last = UserDefaults.standard.object(forKey: "updateLastCheck") as? Date ?? .distantPast
-        if (state == .idle || state == .upToDate), Date().timeIntervalSince(last) > interval, autoUpdate {
+        var retryable = state == .idle || state == .upToDate
+        if case .failed = state { retryable = true }
+        if retryable, Date().timeIntervalSince(last) > interval, autoUpdate {
+            // Horodaté avant l'essai : un échec ne relance pas une requête à chaque tick.
+            UserDefaults.standard.set(Date(), forKey: "updateLastCheck")
             Task { await check() }
         }
         if autoUpdate, !busy, case .available = state {
@@ -78,6 +82,12 @@ final class Updater: ObservableObject {
 
     func install(busy: Bool) async {
         guard case .available(let version) = state, let url = assetURL, !busy else { return }
+        let appPath = Bundle.main.bundlePath
+        let parent = (appPath as NSString).deletingLastPathComponent
+        if appPath.contains("/AppTranslocation/") || !FileManager.default.isWritableFile(atPath: parent) {
+            state = .failed(L("upd.err.location"))
+            return
+        }
         state = .downloading
         do {
             let work = FileManager.default.temporaryDirectory.appendingPathComponent("mDOSBOX-update-\(UUID().uuidString)")
@@ -130,7 +140,11 @@ final class Updater: ObservableObject {
         let body = """
         #!/bin/sh
         while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.3; done
-        rm -rf "\(target)" && /usr/bin/ditto "\(new.path)" "\(target)" && /usr/bin/open -g "\(target)"
+        # Copie à côté, puis échange : l'ancienne app part dans le dossier temporaire une fois la nouvelle prête.
+        if /usr/bin/ditto "\(new.path)" "\(target).new" && mv "\(target)" "\(work.path)/ancienne.app"; then
+            mv "\(target).new" "\(target)" || mv "\(work.path)/ancienne.app" "\(target)"
+        fi
+        /usr/bin/open -g "\(target)"
         rm -rf "\(work.path)"
         """
         try body.write(to: script, atomically: true, encoding: .utf8)
