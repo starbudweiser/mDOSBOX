@@ -35,14 +35,14 @@ public final class LibraryStore: ObservableObject {
 
     /// Une seule fois : remplace un utilitaire ou un chargeur retenu à tort par le vrai lanceur.
     private func repairExecutables() {
-        let key = "exeRepair1"
+        let key = "exeRepair2"
         guard libraryURL == AppPaths.libraryFile, !UserDefaults.standard.bool(forKey: key),
               games.allSatisfy({ FileManager.default.fileExists(atPath: AppPaths.expandTilde($0.folderPath)) })
         else { return }
         var repaired = false
         for i in games.indices {
             let name = (games[i].executable as NSString).lastPathComponent.lowercased()
-            guard name == "pictview.exe" || name == "loader.exe",
+            guard name == "pictview.exe" || name == "loader.exe" || name == "dos4gw.exe",
                   let best = Self.scanExecutables(in: games[i].folderPath).first,
                   best != games[i].executable else { continue }
             games[i].executable = best
@@ -436,7 +436,7 @@ public final class LibraryStore: ObservableObject {
                     }
                 } else {
                     let ext = item.pathExtension.lowercased()
-                    if validExts.contains(ext) {
+                    if validExts.contains(ext) && !["dos4gw.exe", "dos32a.exe", "cwsdpmi.exe"].contains(name.lowercased()) {
                         let format = DOSExecutableInspector.inspect(fileURL: item)
                         found.append(ScannedExecutable(relativePath: rel, format: format))
                     }

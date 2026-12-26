@@ -31,6 +31,8 @@ object DOSExecutableInspector {
         "bootdisk.exe", "vesatest.exe", "gkcheck.bat", "intro.exe",
         "rdhelp.exe", "rampage.exe", "pictview.exe"
     )
+    // Extenseurs DOS : inutilisables seuls, jamais proposés
+    private val extenders = setOf("dos4gw.exe", "dos32a.exe", "cwsdpmi.exe")
     // Scripts de lancement écrits pour le jeu : prioritaires sur les .EXE
     private val launcherNames = setOf("go.bat")
 
@@ -93,7 +95,7 @@ object DOSExecutableInspector {
                     }
                 } else {
                     val ext = item.extension.lowercase()
-                    if (ext == "exe" || ext == "com" || ext == "bat") {
+                    if ((ext == "exe" || ext == "com" || ext == "bat") && item.name.lowercase() !in extenders) {
                         found.add(ScannedExecutable(rel, inspect(item)))
                     }
                 }

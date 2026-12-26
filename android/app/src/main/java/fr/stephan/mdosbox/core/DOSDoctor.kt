@@ -31,6 +31,32 @@ object DOSDoctor {
         null
     }
 
+    /**
+     * .CUE d'une image brute : la piste de données, puis, s'il reste des secteurs sans
+     * synchronisation, une piste audio (musique et voix CD).
+     */
+    private fun rawCue(bin: File, mode: Int): String {
+        val total = bin.length() / 2352
+        val dataEnd = java.io.RandomAccessFile(bin, "r").use { raf ->
+            val h = ByteArray(12)
+            var lo = 0L
+            var hi = total - 1
+            while (lo < hi) {
+                val mid = (lo + hi + 1) / 2
+                raf.seek(mid * 2352)
+                raf.readFully(h)
+                val isData = h[0] == 0.toByte() && h[11] == 0.toByte() && (1..10).all { h[it] == 0xFF.toByte() }
+                if (isData) lo = mid else hi = mid - 1
+            }
+            lo + 1
+        }
+        var cue = "FILE \"${bin.absolutePath}\" BINARY\n  TRACK 01 MODE$mode/2352\n    INDEX 01 00:00:00\n"
+        if (dataEnd < total) {
+            cue += "  TRACK 02 AUDIO\n    INDEX 01 %02d:%02d:%02d\n".format(java.util.Locale.ROOT, dataEnd / 4500, dataEnd / 75 % 60, dataEnd % 75)
+        }
+        return cue
+    }
+
     fun diagnoseAndPrepare(
         gameFolder: File,
         executable: String,
@@ -99,7 +125,7 @@ object DOSDoctor {
                 cdName = bin.name
                 if (!dryRun) {
                     cdImg = File(profilesDir, "$gameId.cue").apply {
-                        writeText("FILE \"${bin.absolutePath}\" BINARY\n  TRACK 01 MODE${rawSectorMode(bin)}/2352\n    INDEX 01 00:00:00\n")
+                        writeText(rawCue(bin, rawSectorMode(bin)!!))
                     }
                 }
             }

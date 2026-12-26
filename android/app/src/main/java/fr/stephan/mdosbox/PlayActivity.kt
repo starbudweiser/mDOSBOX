@@ -94,6 +94,12 @@ class PlayActivity : ComponentActivity() {
                 var tmEntries by remember { mutableStateOf(TimeMachineStore.listEntries(repo.timeMachineDir(gameId))) }
                 var activeSoundfont by remember { mutableStateOf(repo.selectedSoundfont(settings.defaultSoundfontName)?.name ?: "") }
                 var isRecordingOst by remember { mutableStateOf(false) }
+                val uiPrefs = remember { getSharedPreferences("ui", MODE_PRIVATE) }
+                var fullScreen by remember { mutableStateOf(uiPrefs.getBoolean("fullscreen", false)) }
+                fun toggleFullScreen() {
+                    fullScreen = !fullScreen
+                    uiPrefs.edit().putBoolean("fullscreen", fullScreen).apply()
+                }
 
                 val modalOpen = showNotebook || showMagnifier || showTimeMachine || showAudioOst
                 LaunchedEffect(modalOpen, isPaused) {
@@ -139,63 +145,65 @@ class PlayActivity : ComponentActivity() {
                             .background(Color(0xFF09090B))
                     ) {
                         // Rail gauche (Stylet, Clavier, Pad, Shader cyclique, Carnet, Loupe)
-                        Column(
-                            modifier = Modifier
-                                .width(64.dp)
-                                .fillMaxHeight()
-                                .background(Color(0xFF131316))
-                                .border(0.5.dp, Color(0x14FFFFFF))
-                                .padding(vertical = 8.dp, horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            RailButton(
-                                icon = Icons.Rounded.Edit,
-                                label = Localization.androidString("and.rail.stylus"),
-                                active = stylusDirect
+                        if (!fullScreen) {
+                            Column(
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFF131316))
+                                    .border(0.5.dp, Color(0x14FFFFFF))
+                                    .padding(vertical = 8.dp, horizontal = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                stylusDirect = !stylusDirect
-                                glView?.inputMode = if (stylusDirect) InputControlMode.STYLUS_DIRECT else InputControlMode.TOUCH_RELATIVE
-                            }
-                            RailButton(
-                                icon = Icons.Rounded.Keyboard,
-                                label = Localization.androidString("and.rail.kb"),
-                                active = showKeyboard
-                            ) { showKeyboard = !showKeyboard }
-                            RailButton(
-                                icon = Icons.Rounded.SportsEsports,
-                                label = Localization.androidString("and.rail.pad"),
-                                active = showPad
-                            ) { showPad = !showPad }
-                            RailButton(
-                                icon = Icons.Rounded.AutoAwesome,
-                                label = activeShader.shortLabel,
-                                active = activeShader != ShaderMode.NONE && activeShader != ShaderMode.SHARP
-                            ) {
-                                val next = activeShader.next()
-                                activeShader = next
-                                glView?.shaderMode = next
-                                toastText = Localization.t(next.locKey)
-                                if (game != null) {
-                                    val updated = repo.loadGames().map { if (it.id == game.id) it.copy(shader = next) else it }
-                                    repo.saveGames(updated)
+                                RailButton(
+                                    icon = Icons.Rounded.Edit,
+                                    label = Localization.androidString("and.rail.stylus"),
+                                    active = stylusDirect
+                                ) {
+                                    stylusDirect = !stylusDirect
+                                    glView?.inputMode = if (stylusDirect) InputControlMode.STYLUS_DIRECT else InputControlMode.TOUCH_RELATIVE
                                 }
-                            }
-                            RailButton(
-                                icon = Icons.Rounded.Draw,
-                                label = Localization.androidString("and.rail.notebook"),
-                                active = showNotebook
-                            ) {
-                                frozenFrame = glView?.captureFrameBitmap()
-                                showNotebook = true
-                            }
-                            RailButton(
-                                icon = Icons.Rounded.ZoomIn,
-                                label = Localization.androidString("and.rail.magnifier"),
-                                active = showMagnifier
-                            ) {
-                                frozenFrame = glView?.captureFrameBitmap()
-                                showMagnifier = true
+                                RailButton(
+                                    icon = Icons.Rounded.Keyboard,
+                                    label = Localization.androidString("and.rail.kb"),
+                                    active = showKeyboard
+                                ) { showKeyboard = !showKeyboard }
+                                RailButton(
+                                    icon = Icons.Rounded.SportsEsports,
+                                    label = Localization.androidString("and.rail.pad"),
+                                    active = showPad
+                                ) { showPad = !showPad }
+                                RailButton(
+                                    icon = Icons.Rounded.AutoAwesome,
+                                    label = activeShader.shortLabel,
+                                    active = activeShader != ShaderMode.NONE && activeShader != ShaderMode.SHARP
+                                ) {
+                                    val next = activeShader.next()
+                                    activeShader = next
+                                    glView?.shaderMode = next
+                                    toastText = Localization.t(next.locKey)
+                                    if (game != null) {
+                                        val updated = repo.loadGames().map { if (it.id == game.id) it.copy(shader = next) else it }
+                                        repo.saveGames(updated)
+                                    }
+                                }
+                                RailButton(
+                                    icon = Icons.Rounded.Draw,
+                                    label = Localization.androidString("and.rail.notebook"),
+                                    active = showNotebook
+                                ) {
+                                    frozenFrame = glView?.captureFrameBitmap()
+                                    showNotebook = true
+                                }
+                                RailButton(
+                                    icon = Icons.Rounded.ZoomIn,
+                                    label = Localization.androidString("and.rail.magnifier"),
+                                    active = showMagnifier
+                                ) {
+                                    frozenFrame = glView?.captureFrameBitmap()
+                                    showMagnifier = true
+                                }
                             }
                         }
 
@@ -250,60 +258,86 @@ class PlayActivity : ComponentActivity() {
                         }
 
                         // Rail droit (Time Machine, Save 1, Load 1, Audio/OST, Pause, Quitter)
-                        Column(
-                            modifier = Modifier
-                                .width(64.dp)
-                                .fillMaxHeight()
-                                .background(Color(0xFF131316))
-                                .border(0.5.dp, Color(0x14FFFFFF))
-                                .padding(vertical = 8.dp, horizontal = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            RailButton(
-                                icon = Icons.Rounded.History,
-                                label = Localization.androidString("and.rail.tm"),
-                                active = showTimeMachine
+                        if (!fullScreen) {
+                            Column(
+                                modifier = Modifier
+                                    .width(64.dp)
+                                    .fillMaxHeight()
+                                    .background(Color(0xFF131316))
+                                    .border(0.5.dp, Color(0x14FFFFFF))
+                                    .padding(vertical = 8.dp, horizontal = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                tmEntries = TimeMachineStore.listEntries(repo.timeMachineDir(gameId))
-                                showTimeMachine = true
-                            }
-                            RailButton(icon = Icons.Rounded.Save, label = Localization.androidString("and.rail.save")) {
-                                val bmp = glView?.captureFrameBitmap()
-                                val ok = EngineBridge.nativeSaveState(repo.stateFile(gameId, 1).absolutePath)
-                                TimeMachineStore.captureSnapshot(repo.timeMachineDir(gameId), false, bmp) { f ->
-                                    EngineBridge.nativeSaveState(f.absolutePath)
+                                RailButton(
+                                    icon = Icons.Rounded.History,
+                                    label = Localization.androidString("and.rail.tm"),
+                                    active = showTimeMachine
+                                ) {
+                                    tmEntries = TimeMachineStore.listEntries(repo.timeMachineDir(gameId))
+                                    showTimeMachine = true
                                 }
-                                if (ok) toastText = Localization.androidString("and.saved")
+                                RailButton(icon = Icons.Rounded.Save, label = Localization.androidString("and.rail.save")) {
+                                    val bmp = glView?.captureFrameBitmap()
+                                    val ok = EngineBridge.nativeSaveState(repo.stateFile(gameId, 1).absolutePath)
+                                    TimeMachineStore.captureSnapshot(repo.timeMachineDir(gameId), false, bmp) { f ->
+                                        EngineBridge.nativeSaveState(f.absolutePath)
+                                    }
+                                    if (ok) toastText = Localization.androidString("and.saved")
+                                }
+                                RailButton(icon = Icons.Rounded.Restore, label = Localization.androidString("and.rail.load")) {
+                                    val ok = EngineBridge.nativeLoadState(repo.stateFile(gameId, 1).absolutePath)
+                                    if (ok) toastText = Localization.androidString("and.loaded")
+                                }
+                                RailButton(
+                                    icon = if (isRecordingOst) Icons.Rounded.FiberManualRecord else Icons.Rounded.MusicNote,
+                                    label = if (isRecordingOst) "REC" else Localization.androidString("and.rail.audio"),
+                                    active = showAudioOst,
+                                    danger = isRecordingOst
+                                ) {
+                                    showAudioOst = true
+                                }
+                                RailButton(
+                                    icon = if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                                    label = Localization.androidString("and.rail.pause"),
+                                    active = isPaused
+                                ) {
+                                    isPaused = !isPaused
+                                    paused.set(isPaused)
+                                }
+                                RailButton(
+                                    icon = Icons.Rounded.Fullscreen,
+                                    label = Localization.androidString("and.rail.full")
+                                ) { toggleFullScreen() }
+                                Spacer(Modifier.weight(1f))
+                                RailButton(
+                                    icon = Icons.Rounded.Close,
+                                    label = Localization.androidString("and.rail.quit"),
+                                    danger = true
+                                ) {
+                                    finish()
+                                }
                             }
-                            RailButton(icon = Icons.Rounded.Restore, label = Localization.androidString("and.rail.load")) {
-                                val ok = EngineBridge.nativeLoadState(repo.stateFile(gameId, 1).absolutePath)
-                                if (ok) toastText = Localization.androidString("and.loaded")
-                            }
-                            RailButton(
-                                icon = if (isRecordingOst) Icons.Rounded.FiberManualRecord else Icons.Rounded.MusicNote,
-                                label = if (isRecordingOst) "REC" else Localization.androidString("and.rail.audio"),
-                                active = showAudioOst,
-                                danger = isRecordingOst
-                            ) {
-                                showAudioOst = true
-                            }
-                            RailButton(
-                                icon = if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                                label = Localization.androidString("and.rail.pause"),
-                                active = isPaused
-                            ) {
-                                isPaused = !isPaused
-                                paused.set(isPaused)
-                            }
-                            Spacer(Modifier.weight(1f))
-                            RailButton(
-                                icon = Icons.Rounded.Close,
-                                label = Localization.androidString("and.rail.quit"),
-                                danger = true
-                            ) {
-                                finish()
-                            }
+                        }
+                    }
+
+                    if (fullScreen) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Color(0x99131316))
+                                .clickable { toggleFullScreen() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Rounded.FullscreenExit,
+                                Localization.androidString("and.rail.full"),
+                                tint = Color(0x99F5F5F7),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     }
 

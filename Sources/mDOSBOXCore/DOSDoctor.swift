@@ -94,7 +94,7 @@ public enum DOSDoctor {
             cdName = bin.lastPathComponent
             if !dryRun {
                 let cue = profilesDir.appendingPathComponent("\(gameID).cue")
-                let text = "FILE \"\(bin.path)\" BINARY\n  TRACK 01 MODE\(mode)/2352\n    INDEX 01 00:00:00\n"
+                let text = rawCue(bin, mode: mode)
                 if (try? text.write(to: cue, atomically: true, encoding: .utf8)) != nil { cdImg = cue }
             }
         }
@@ -109,6 +109,28 @@ public enum DOSDoctor {
         }
 
         return DOSDoctorReport(fixes: fixes, enableGus: enableGus, sierraCfgDir: sierraCfgDir, cdImageURL: cdImg)
+    }
+
+    /// .CUE d'une image brute : la piste de données, puis, s'il reste des secteurs sans
+    /// synchronisation, une piste audio (musique et voix CD).
+    static func rawCue(_ bin: URL, mode: Int) -> String {
+        var cue = "FILE \"\(bin.path)\" BINARY\n  TRACK 01 MODE\(mode)/2352\n    INDEX 01 00:00:00\n"
+        guard let h = try? FileHandle(forReadingFrom: bin), let size = try? h.seekToEnd() else { return cue }
+        defer { try? h.close() }
+        let total = Int(size / 2352)
+        var lo = 0, hi = total - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            guard (try? h.seek(toOffset: UInt64(mid) * 2352)) != nil,
+                  let d = try? h.read(upToCount: 12), d.count == 12 else { return cue }
+            let b = [UInt8](d)
+            if b[0] == 0 && b[11] == 0 && b[1...10].allSatisfy({ $0 == 0xFF }) { lo = mid } else { hi = mid - 1 }
+        }
+        let end = lo + 1
+        if end < total {
+            cue += String(format: "  TRACK 02 AUDIO\n    INDEX 01 %02d:%02d:%02d\n", end / 4500, end / 75 % 60, end % 75)
+        }
+        return cue
     }
 
     /// Mode (1 ou 2) d'une image CD à secteurs bruts, reconnue à son motif de synchronisation.
