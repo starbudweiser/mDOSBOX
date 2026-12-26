@@ -22,8 +22,8 @@ android {
         applicationId = "fr.stephan.mdosbox"
         minSdk = 29
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.1.6"
+        versionCode = 9
+        versionName = "1.1.8"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
