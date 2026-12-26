@@ -19,6 +19,18 @@ data class DOSDoctorReport(
  */
 object DOSDoctor {
 
+    /** Mode (1 ou 2) d'une image CD à secteurs bruts, reconnue à son motif de synchronisation. */
+    private fun rawSectorMode(file: File): Int? = try {
+        file.inputStream().use { input ->
+            val h = ByteArray(16)
+            if (input.read(h) != 16) null
+            else if (h[0] != 0.toByte() || h[11] != 0.toByte() || (1..10).any { h[it] != 0xFF.toByte() }) null
+            else h[15].toInt().takeIf { it == 1 || it == 2 }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
     fun diagnoseAndPrepare(
         gameFolder: File,
         executable: String,
@@ -76,11 +88,24 @@ object DOSDoctor {
         }
 
         // 4. Image CD-ROM (ISO / CUE / GOG)
-        val cdImg = entries.firstOrNull {
+        var cdImg = entries.firstOrNull {
             it.isFile && it.extension.lowercase() in setOf("cue", "iso", "gog")
         }
-        if (cdImg != null) {
-            fixes.add("CD D:\\ (${cdImg.name})")
+        var cdName = cdImg?.name
+        if (cdImg == null) {
+            // Image brute .BIN sans .CUE : on écrit le .CUE à part, sans toucher au jeu
+            val bin = entries.firstOrNull { it.isFile && it.extension.equals("bin", ignoreCase = true) && rawSectorMode(it) != null }
+            if (bin != null) {
+                cdName = bin.name
+                if (!dryRun) {
+                    cdImg = File(profilesDir, "$gameId.cue").apply {
+                        writeText("FILE \"${bin.absolutePath}\" BINARY\n  TRACK 01 MODE${rawSectorMode(bin)}/2352\n    INDEX 01 00:00:00\n")
+                    }
+                }
+            }
+        }
+        if (cdName != null) {
+            fixes.add("CD D:\\ ($cdName)")
         }
 
         // 5. Doom / Heretic / Hexen (détection WAD + SB16/GM)

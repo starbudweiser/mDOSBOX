@@ -66,6 +66,23 @@ class LibraryRepository(private val context: Context) {
         settingsFile.writeText(o.toString(2))
     }
 
+    /** Une seule fois : remplace un utilitaire ou un chargeur retenu à tort par le vrai lanceur. */
+    fun repairExecutables() {
+        val prefs = context.getSharedPreferences("repairs", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("exe2", false)) return
+        val games = loadGames()
+        val fixed = games.map { g ->
+            val name = File(g.executable).name.lowercase()
+            if (name != "pictview.exe" && name != "loader.exe") return@map g
+            val best = DOSExecutableInspector.scanFolder(File(g.path)).firstOrNull { it.format.isDosCompatible }
+            if (best == null) g else g.copy(executable = best.relativePath)
+        }
+        // Dossier illisible (autorisation pas encore donnée) : on réessaiera
+        if (games.any { !File(it.path).canRead() }) return
+        if (fixed != games) saveGames(fixed)
+        prefs.edit().putBoolean("exe2", true).apply()
+    }
+
     fun loadGames(): List<GameProfile> {
         if (!libraryFile.exists()) return emptyList()
         return try {

@@ -551,28 +551,18 @@ private fun RailButton(
 
 @Composable
 private fun CompactDosKeyboard() {
-    val row1 = listOf(
-        "ESC" to EngineBridge.RetroKey.ESCAPE,
-        "F1" to EngineBridge.RetroKey.F1,
-        "F5" to EngineBridge.RetroKey.F5,
-        "F8" to EngineBridge.RetroKey.F8,
-        "1" to '1'.code,
-        "2" to '2'.code,
-        "3" to '3'.code,
-        "Y" to 'y'.code,
-        "N" to 'n'.code,
-        "CTRL" to EngineBridge.RetroKey.LCTRL,
-        "ALT" to EngineBridge.RetroKey.LALT,
-        "ENTRÉE" to EngineBridge.RetroKey.RETURN
-    )
-    val row2 = listOf(
-        "◀" to EngineBridge.RetroKey.LEFT,
-        "▲" to EngineBridge.RetroKey.UP,
-        "▼" to EngineBridge.RetroKey.DOWN,
-        "▶" to EngineBridge.RetroKey.RIGHT,
-        "ESPACE" to EngineBridge.RetroKey.SPACE,
-        "TAB" to EngineBridge.RetroKey.TAB,
-        "⌫" to EngineBridge.RetroKey.BACKSPACE
+
+    val k = EngineBridge.RetroKey
+    fun chars(text: String) = text.map { it.uppercase() to it.code }
+    // Disposition AZERTY en français, QWERTY ailleurs : chaque touche envoie bien la lettre affichée
+    val azerty = java.util.Locale.getDefault().language == "fr"
+    val rows = listOf(
+        listOf("ESC" to k.ESCAPE) + (1..12).map { "F$it" to k.F1 + it - 1 } + ("DEL" to 127),
+        chars("1234567890-=") + ("⌫" to k.BACKSPACE),
+        listOf("TAB" to k.TAB) + chars(if (azerty) "azertyuiop" else "qwertyuiop") + chars("[]"),
+        chars(if (azerty) "qsdfghjklm" else "asdfghjkl;") + chars("'\\") + ("ENTRÉE" to k.RETURN),
+        listOf("⇧" to k.LSHIFT) + chars(if (azerty) "wxcvbn" else "zxcvbnm") + chars(if (azerty) ",.;/" else ",./") + ("▲" to k.UP) + ("INS" to 277),
+        listOf("CTRL" to k.LCTRL, "ALT" to k.LALT, "ESPACE" to k.SPACE, "HOME" to 278, "END" to 279, "PG↑" to 280, "PG↓" to 281, "◀" to k.LEFT, "▼" to k.DOWN, "▶" to k.RIGHT)
     )
 
     Column(
@@ -580,41 +570,34 @@ private fun CompactDosKeyboard() {
             .fillMaxWidth()
             .background(Color(0xFF1C1C1F))
             .border(0.5.dp, Color(0x1AFFFFFF))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            for ((label, code) in row1) {
-                DosKeyCap(
-                    label = label,
-                    retroCode = code,
-                    accent = code == EngineBridge.RetroKey.RETURN,
-                    widthDp = if (code == EngineBridge.RetroKey.RETURN) 68 else 42
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            for ((label, code) in row2) {
-                DosKeyCap(
-                    label = label,
-                    retroCode = code,
-                    widthDp = if (code == EngineBridge.RetroKey.SPACE) 160 else 48
-                )
+        for (row in rows) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for ((label, code) in row) {
+                    DosKeyCap(
+                        label = label,
+                        retroCode = code,
+                        accent = code == k.RETURN,
+                        modifier = Modifier.weight(
+                            when (code) { k.SPACE -> 4f; k.RETURN -> 1.8f; else -> 1f }
+                        )
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DosKeyCap(label: String, retroCode: Int, accent: Boolean = false, widthDp: Int = 42) {
+private fun DosKeyCap(label: String, retroCode: Int, accent: Boolean = false, modifier: Modifier = Modifier) {
     val bg = if (accent) Color(0xFF84C2FF) else Color(0xFF2C2C31)
     val fg = if (accent) Color(0xFF062847) else Color(0xFFF5F5F7)
     Box(
-        modifier = Modifier
-            .width(widthDp.dp)
-            .height(32.dp)
-            .clip(RoundedCornerShape(7.dp))
+        modifier = modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(6.dp))
             .background(bg)
             .pointerInput(retroCode) {
                 detectTapGestures(

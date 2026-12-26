@@ -82,12 +82,24 @@ public enum DOSDoctor {
 
         // Image CD-ROM auto
         let cdExts: Set<String> = ["cue", "iso", "gog"]
-        let cdImg = entries.first { url in
+        var cdImg = entries.first { url in
             let dir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
             return !dir && cdExts.contains(url.pathExtension.lowercased())
         }
-        if let cd = cdImg {
-            fixes.append("CD D:\\ (\(cd.lastPathComponent))")
+        var cdName = cdImg?.lastPathComponent
+        // Image brute .BIN sans .CUE : on écrit le .CUE à part, sans toucher au jeu
+        if cdImg == nil,
+           let bin = entries.first(where: { $0.pathExtension.lowercased() == "bin" && rawSectorMode($0) != nil }),
+           let mode = rawSectorMode(bin) {
+            cdName = bin.lastPathComponent
+            if !dryRun {
+                let cue = profilesDir.appendingPathComponent("\(gameID).cue")
+                let text = "FILE \"\(bin.path)\" BINARY\n  TRACK 01 MODE\(mode)/2352\n    INDEX 01 00:00:00\n"
+                if (try? text.write(to: cue, atomically: true, encoding: .utf8)) != nil { cdImg = cue }
+            }
+        }
+        if let name = cdName {
+            fixes.append("CD D:\\ (\(name))")
         }
 
         // id Tech 1 (Doom / Heretic / Hexen)
@@ -97,5 +109,15 @@ public enum DOSDoctor {
         }
 
         return DOSDoctorReport(fixes: fixes, enableGus: enableGus, sierraCfgDir: sierraCfgDir, cdImageURL: cdImg)
+    }
+
+    /// Mode (1 ou 2) d'une image CD à secteurs bruts, reconnue à son motif de synchronisation.
+    private static func rawSectorMode(_ url: URL) -> Int? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let d = try? handle.read(upToCount: 16), d.count == 16 else { return nil }
+        let h = [UInt8](d)
+        guard h[0] == 0, h[11] == 0, h[1...10].allSatisfy({ $0 == 0xFF }), h[15] == 1 || h[15] == 2 else { return nil }
+        return Int(h[15])
     }
 }

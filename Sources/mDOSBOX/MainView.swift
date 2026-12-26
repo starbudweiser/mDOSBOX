@@ -836,10 +836,11 @@ struct MainView: View {
                 .buttonStyle(.plain)
             }
             kvRow(L("card.drive.exe")) {
-                Text(game.executable.isEmpty ? "C:\\>" : game.executable)
-                    .font(.system(size: 11.5, design: .monospaced))
-                    .foregroundStyle(Theme.accentText)
-                    .lineLimit(1)
+                ExecutablePicker(game: game) { exe in
+                    var updated = game
+                    updated.executable = exe
+                    store.updateGame(updated)
+                }
             }
             kvRow(L("card.drive.args")) {
                 Text(game.arguments.isEmpty ? L("card.drive.argsNone") : game.arguments)
@@ -1149,4 +1150,28 @@ extension Notification.Name {
     static let mdosboxAddGame = Notification.Name("mdosbox.addGame")
     static let mdosboxLaunchPrompt = Notification.Name("mdosbox.launchPrompt")
     static let mdosboxLaunchSelected = Notification.Name("mdosbox.launchSelected")
+}
+
+/// Choix du programme lancé, parmi ceux trouvés dans le dossier du jeu.
+private struct ExecutablePicker: View {
+    let game: GameProfile
+    let onPick: (String) -> Void
+    @State private var choices: [String] = []
+
+    var body: some View {
+        Menu {
+            ForEach(choices, id: \.self) { exe in
+                Button(exe) { onPick(exe) }
+            }
+        } label: {
+            Text(game.executable.isEmpty ? "C:\\>" : game.executable)
+                .font(.system(size: 11.5, design: .monospaced))
+                .foregroundStyle(Theme.accentText)
+                .lineLimit(1)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .disabled(choices.isEmpty)
+        .task(id: game.folderPath) { choices = LibraryStore.scanExecutables(in: game.folderPath) }
+    }
 }

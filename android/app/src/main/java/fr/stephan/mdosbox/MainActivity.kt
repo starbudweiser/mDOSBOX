@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
         Localization.init(this, initialSettings.languageCode)
         storageGrantedState.value = hasAllFilesAccess()
 
+        repo.repairExecutables()
         val initialGames = repo.loadGames()
 
         setContent {

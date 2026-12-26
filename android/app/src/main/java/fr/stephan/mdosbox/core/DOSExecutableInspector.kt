@@ -29,8 +29,10 @@ object DOSExecutableInspector {
         "dn2help.exe", "dn2hint.exe", "auddcomp.exe", "dcompaud.exe",
         "icreds.exe", "outro.exe", "visbios.com",
         "bootdisk.exe", "vesatest.exe", "gkcheck.bat", "intro.exe",
-        "rdhelp.exe", "rampage.exe"
+        "rdhelp.exe", "rampage.exe", "pictview.exe"
     )
+    // Scripts de lancement écrits pour le jeu : prioritaires sur les .EXE
+    private val launcherNames = setOf("go.bat")
 
     fun inspect(file: File): ExecutableFormat {
         val ext = file.extension.lowercase()
@@ -103,6 +105,7 @@ object DOSExecutableInspector {
             compareByDescending<ScannedExecutable> { it.format.isDosCompatible }
                 .thenBy { it.relativePath.count { ch -> ch == '/' } }
                 .thenBy { File(it.relativePath).name.lowercase() in secondaryNames }
+                .thenByDescending { File(it.relativePath).name.lowercase() in launcherNames }
                 .thenByDescending { it.relativePath.lowercase().endsWith(".exe") }
                 .thenBy { it.relativePath.lowercase() }
         )

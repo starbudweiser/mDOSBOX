@@ -729,10 +729,7 @@ private fun MainDetailPane(
                             onUpdateGame(game.copy(inputMode = next))
                         }
                     )
-                    KvMonoRow(
-                        Localization.t("card.drive.exe"),
-                        game.executable.ifBlank { if (game.isZip) ".ZIP (menu)" else "C:\\>" }
-                    )
+                    ExecutableRow(game) { onUpdateGame(game.copy(executable = it)) }
                     KvMonoRow(
                         Localization.t("card.drive.args"),
                         game.arguments.ifBlank { Localization.t("card.drive.argsNone") }
@@ -961,6 +958,33 @@ private fun KvMonoRow(label: String, value: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = p.textMuted, fontSize = 12.sp)
         Text(value, color = p.accentText, fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Choix du programme lancé, parmi ceux trouvés dans le dossier du jeu. */
+@Composable
+private fun ExecutableRow(game: GameProfile, onPick: (String) -> Unit) {
+    val choices by produceState(emptyList<String>(), game.path) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            fr.stephan.mdosbox.core.DOSExecutableInspector.scanFolder(java.io.File(game.path))
+                .filter { it.format.isDosCompatible }
+                .map { it.relativePath }
+        }
+    }
+    var open by remember(game.id) { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().clickable(enabled = choices.isNotEmpty()) { open = true }) {
+        KvMonoRow(
+            Localization.t("card.drive.exe"),
+            game.executable.ifBlank { if (game.isZip) ".ZIP (menu)" else "C:\\>" } + if (choices.isNotEmpty()) " ▾" else ""
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            choices.forEach { exe ->
+                DropdownMenuItem(
+                    text = { Text(exe, fontSize = 12.sp, fontFamily = FontFamily.Monospace) },
+                    onClick = { open = false; onPick(exe) }
+                )
+            }
+        }
     }
 }
 

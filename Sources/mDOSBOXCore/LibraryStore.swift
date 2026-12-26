@@ -30,6 +30,26 @@ public final class LibraryStore: ObservableObject {
         self.settingsURL = settingsURL
         try? AppPaths.ensureDirectories()
         load()
+        repairExecutables()
+    }
+
+    /// Une seule fois : remplace un utilitaire ou un chargeur retenu à tort par le vrai lanceur.
+    private func repairExecutables() {
+        let key = "exeRepair1"
+        guard libraryURL == AppPaths.libraryFile, !UserDefaults.standard.bool(forKey: key),
+              games.allSatisfy({ FileManager.default.fileExists(atPath: AppPaths.expandTilde($0.folderPath)) })
+        else { return }
+        var repaired = false
+        for i in games.indices {
+            let name = (games[i].executable as NSString).lastPathComponent.lowercased()
+            guard name == "pictview.exe" || name == "loader.exe",
+                  let best = Self.scanExecutables(in: games[i].folderPath).first,
+                  best != games[i].executable else { continue }
+            games[i].executable = best
+            repaired = true
+        }
+        if repaired { saveLibrary() }
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     public var selectedGame: GameProfile? {
@@ -396,8 +416,10 @@ public final class LibraryStore: ObservableObject {
             "dn2help.exe", "dn2hint.exe", "auddcomp.exe", "dcompaud.exe",
             "icreds.exe", "outro.exe", "visbios.com",
             "bootdisk.exe", "vesatest.exe", "gkcheck.bat", "intro.exe",
-            "rdhelp.exe", "rampage.exe"
+            "rdhelp.exe", "rampage.exe", "pictview.exe"
         ]
+        // Scripts de lancement écrits pour le jeu : prioritaires sur les .EXE
+        let launcherNames: Set<String> = ["go.bat"]
 
         var found: [ScannedExecutable] = []
         func walk(_ dir: URL, prefix: String, depth: Int) {
@@ -439,6 +461,10 @@ public final class LibraryStore: ObservableObject {
             let aSec = secondaryNames.contains(aBase)
             let bSec = secondaryNames.contains(bBase)
             if aSec != bSec { return !aSec }
+
+            let aLaunch = launcherNames.contains(aBase)
+            let bLaunch = launcherNames.contains(bBase)
+            if aLaunch != bLaunch { return aLaunch }
 
             let aIsExe = aBase.hasSuffix(".exe")
             let bIsExe = bBase.hasSuffix(".exe")
