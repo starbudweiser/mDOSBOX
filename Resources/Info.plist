@@ -10,6 +10,8 @@
     <string>mDOSBOX</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
+    <key>CFBundleIconName</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>fr.stephan.mdosbox</string>
     <key>CFBundleInfoDictionaryVersion</key>

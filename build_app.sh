@@ -46,6 +46,9 @@ fi
 
 # Icône et Info.plist
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# Le catalogue garde le fond coloré quand macOS affiche les icônes en sombre (l'icns seul passe au noir).
+[ -f assets/compile/Assets.car ] || ./assets/make_car.sh
+cp assets/compile/Assets.car "$APP/Contents/Resources/"
 cp assets/AppIcon-1024.png "$APP/Contents/Resources/AppIcon.png"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 
